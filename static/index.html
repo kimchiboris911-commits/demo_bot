@@ -185,6 +185,7 @@
   var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   var initData = tg ? tg.initData : "";
   var user = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+  var businessSlug = new URLSearchParams(window.location.search).get("business") || "";
   var state = {
     step: 1, meta: null, service: null, date: null, time: null,
     customerName: user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "",
@@ -216,6 +217,7 @@
   function clearError() { errorBox.textContent = ""; errorBox.style.display = "none"; }
   async function api(path, options) {
     options = options || {};
+    if (businessSlug && path.indexOf("/api/") === 0) path += (path.indexOf("?") >= 0 ? "&" : "?") + "business=" + encodeURIComponent(businessSlug);
     options.headers = Object.assign({}, options.headers || {}, {"X-Telegram-Init-Data": initData});
     if (options.body) options.headers["Content-Type"] = "application/json";
     var response = await fetch(path, options);
@@ -425,7 +427,8 @@
           booking_date:state.date,
           booking_time:state.time,
           customer_name:state.customerName,
-          customer_phone:state.phone
+          customer_phone:state.phone,
+          business_slug:businessSlug
         })
       });
       state.booking=result;
