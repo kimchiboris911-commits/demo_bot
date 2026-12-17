@@ -19,6 +19,8 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(message)s",
 )
 logger = logging.getLogger("booking-bot")
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 BUSINESS_ID = os.getenv("BUSINESS_ID", "demo").strip()
@@ -196,7 +198,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Booking Telegram Bot", version="1.0.0", lifespan=lifespan)
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 async def root():
     return JSONResponse({
         "service": "booking-telegram-bot",
@@ -206,7 +208,7 @@ async def root():
     })
 
 
-@app.get("/healthz")
+@app.api_route("/healthz", methods=["GET", "HEAD"])
 async def health():
     return {
         "status": "ok",
