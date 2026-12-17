@@ -4,415 +4,391 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090a0d">
-  <meta name="description" content="Посмотрите, как BookingOS помогает клиентам записываться через Telegram, а бизнесу — управлять заявками, клиентами и расписанием.">
-  <meta property="og:title" content="BookingOS — удобная запись для клиентов и бизнеса">
-  <meta property="og:description" content="Наглядная демонстрация BookingOS на телефоне.">
-  <title>BookingOS — как это работает</title>
+  <meta name="description" content="BookingOS — 13 мобильных экранов о том, как проходит онлайн-запись клиента и как владелец управляет бизнесом.">
+  <meta property="og:title" content="BookingOS — демонстрация системы">
+  <meta property="og:description" content="Посмотрите, как BookingOS выглядит для клиента и владельца бизнеса.">
+  <title>BookingOS — презентация</title>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg:#090a0d; --panel:#121419; --panel2:#191c22; --line:#292d35;
-      --text:#f4f5f7; --muted:#a0a5af; --soft:#737985; --accent:#d9e2ff;
-      --white:#fff; --green:#77d6a5; --blue:#9ab8ff;
-    }
-    * { box-sizing:border-box; }
-    html { scroll-behavior:smooth; background:var(--bg); }
-    body {
-      margin:0; color:var(--text); background:
-        radial-gradient(ellipse at 50% -170px, #242b3b 0, transparent 56%),
-        var(--bg);
-      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-      font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
-      overflow-x:hidden;
-    }
-    a { color:inherit; text-decoration:none; }
-    .page { width:min(100%,560px); margin:0 auto; padding:0 17px calc(46px + env(safe-area-inset-bottom)); }
-    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:20px 0 24px; }
-    .brand { display:flex; align-items:center; gap:10px; min-width:0; }
-    .logo { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border-radius:13px; background:linear-gradient(145deg,#f3f5fa,#aab4ca); color:#101217; font-weight:900; font-size:18px; box-shadow:0 6px 24px #dce5ff16; }
-    .brand-name { font-weight:850; letter-spacing:.11em; font-size:13px; }
-    .brand-sub { color:#858b97; font-size:10px; margin-top:1px; letter-spacing:.04em; }
-    .top-tag { flex:0 0 auto; border:1px solid #343943; color:#c6cbd4; border-radius:99px; padding:6px 9px; font-size:10px; white-space:nowrap; }
-    .eyebrow { color:#aeb8d0; font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
-    h1,h2,h3,p { overflow-wrap:break-word; }
-    h1 { margin:12px 0 13px; font-size:clamp(29px,8vw,39px); line-height:1.08; letter-spacing:-.045em; font-weight:850; }
-    h2 { margin:0; font-size:25px; line-height:1.15; letter-spacing:-.035em; }
-    h3 { margin:0; font-size:17px; line-height:1.25; letter-spacing:-.02em; }
-    p { margin:0; }
-    .hero-copy { color:#c1c5ce; font-size:15px; line-height:1.65; }
-    .hero-copy strong { color:#f5f6f8; font-weight:700; }
-    .intro-note { margin-top:17px; padding:15px 15px 15px 16px; background:linear-gradient(135deg,#171b23,#111318); border:1px solid #2a303c; border-radius:17px; color:#c4c9d2; font-size:13px; line-height:1.6; }
-    .intro-note b { color:#fff; }
-    .section { margin-top:35px; }
-    .section-head { margin-bottom:15px; }
-    .section-head .eyebrow { margin-bottom:8px; }
-    .section-head p { color:var(--muted); font-size:13px; line-height:1.55; margin-top:8px; }
-    .story-list { display:grid; gap:10px; margin-top:15px; }
-    .story-item { display:flex; gap:12px; align-items:flex-start; padding:13px; border:1px solid var(--line); background:#111318; border-radius:14px; min-width:0; }
-    .story-icon { width:30px; height:30px; flex:0 0 30px; border-radius:10px; display:grid; place-items:center; background:#242832; color:#e4e8f0; font-size:14px; }
-    .story-item b { display:block; font-size:13px; margin-bottom:2px; }
-    .story-item span { display:block; color:#a8adb7; font-size:12px; line-height:1.5; }
-    .transition-card { margin-top:15px; padding:16px; border-radius:17px; border:1px solid #414a5c; background:linear-gradient(145deg,#1d2430,#12151b); }
-    .transition-card .eyebrow { color:#cbd6f0; }
-    .transition-card h3 { margin:8px 0 6px; font-size:19px; }
-    .transition-card p { color:#b5bbc6; font-size:13px; line-height:1.6; }
-    .steps { display:grid; gap:11px; }
-    .step { display:grid; grid-template-columns:28px minmax(0,1fr); gap:10px; align-items:start; }
-    .step-num { width:27px; height:27px; border-radius:50%; display:grid; place-items:center; background:#e9edf7; color:#171a20; font-size:12px; font-weight:850; }
-    .step b { display:block; font-size:14px; margin:1px 0 3px; }
-    .step p { color:#aeb3bd; font-size:12px; line-height:1.5; }
-    .screens-intro { margin-top:36px; border-top:1px solid var(--line); padding-top:29px; }
-    .screen-section { margin-top:24px; }
-    .screen-label { color:#aeb8d0; font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; margin-bottom:7px; }
-    .screen-title { font-size:20px; font-weight:800; line-height:1.2; letter-spacing:-.025em; }
-    .screen-desc { color:#a4aab4; font-size:12px; line-height:1.55; margin-top:6px; }
-    .shot { margin-top:12px; padding:11px; border:1px solid #2b3039; border-radius:20px; background:linear-gradient(150deg,#171a20,#101216); box-shadow:0 12px 35px #00000028; min-width:0; }
-    .shot-top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:1px 2px 10px; color:#959ba6; font-size:10px; }
-    .shot-title { color:#f4f5f7; font-size:13px; font-weight:800; }
-    .tiny-pill { border:1px solid #343a45; color:#b9c0cc; border-radius:99px; padding:4px 7px; font-size:9px; white-space:nowrap; }
-    .tg-window { border-radius:14px; overflow:hidden; background:#202329; border:1px solid #303640; }
-    .tg-head { display:flex; align-items:center; gap:9px; padding:10px 11px; background:#292d35; }
-    .tg-avatar { width:31px; height:31px; display:grid; place-items:center; flex:0 0 31px; border-radius:50%; background:#dce4f6; color:#14171c; font-weight:900; font-size:13px; }
-    .tg-head b { display:block; font-size:12px; line-height:1.2; }
-    .tg-head small { display:block; margin-top:3px; color:#a2a9b5; font-size:10px; }
-    .tg-body { padding:12px 10px; background:linear-gradient(135deg,#1d242b,#20242b); }
-    .bubble { max-width:94%; padding:11px 12px; border-radius:4px 13px 13px 13px; background:#303840; color:#f0f2f5; font-size:11px; line-height:1.5; }
-    .bubble strong { color:#fff; font-size:12px; }
-    .bubble-time { text-align:right; color:#a3abb6; font-size:9px; margin-top:5px; }
-    .tg-keyboard { display:grid; gap:6px; margin-top:9px; }
-    .tg-key { padding:9px; text-align:center; border-radius:8px; background:#3a4653; color:#fff; font-size:11px; font-weight:700; }
-    .app-window { border-radius:14px; border:1px solid #2c3038; background:#0d0f12; padding:13px; }
-    .app-brand { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
-    .app-mark { width:27px; height:27px; border-radius:9px; display:grid; place-items:center; background:#e3e7ef; color:#15181d; font-weight:900; font-size:12px; }
-    .app-brand b { display:block; font-size:11px; }
-    .app-brand small { display:block; color:#9096a1; font-size:9px; margin-top:1px; }
-    .app-window h4 { margin:0 0 5px; font-size:17px; line-height:1.2; letter-spacing:-.02em; }
-    .app-hint { color:#9298a3; font-size:10px; line-height:1.45; margin-bottom:12px; }
-    .service-card { display:flex; align-items:center; gap:9px; padding:10px; border:1px solid #2d323b; border-radius:11px; background:#171a20; margin-top:7px; min-width:0; }
-    .service-card.selected { border-color:#c5d0e8; background:#202630; }
-    .service-emoji { width:32px; height:32px; flex:0 0 32px; display:grid; place-items:center; border-radius:9px; background:#292f39; font-size:16px; }
-    .service-info { min-width:0; flex:1; }
-    .service-info b { display:block; font-size:11px; }
-    .service-info small { display:block; color:#9299a5; font-size:9px; margin-top:3px; }
-    .service-price { font-size:10px; font-weight:800; white-space:nowrap; }
-    .check { width:17px; height:17px; flex:0 0 17px; display:grid; place-items:center; border-radius:50%; background:#e6eaf2; color:#101318; font-size:10px; font-weight:900; }
-    .mock-button { margin-top:11px; border-radius:10px; background:#edf0f6; color:#15181e; text-align:center; padding:11px; font-size:11px; font-weight:850; }
-    .calendar-head { display:flex; align-items:center; justify-content:space-between; color:#f2f3f6; font-size:12px; font-weight:800; margin:10px 0; }
-    .calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
-    .calendar-grid span { display:grid; place-items:center; min-width:0; aspect-ratio:1/1; border-radius:8px; color:#9ca3af; font-size:9px; background:#171a20; }
-    .calendar-grid span.day { background:transparent; color:#747b87; font-size:8px; }
-    .calendar-grid span.active { background:#e8edf7; color:#14171c; font-weight:900; }
-    .slot-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:12px; }
-    .slot { text-align:center; padding:9px 3px; border:1px solid #303641; border-radius:8px; color:#d5d9e1; font-size:10px; font-weight:700; }
-    .slot.active { background:#e8edf7; border-color:#e8edf7; color:#15181d; }
-    .success-box { padding:15px 12px; text-align:center; border-radius:12px; background:#141c19; border:1px solid #294638; }
-    .success-icon { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; margin:0 auto 9px; background:#234734; color:#9be0b7; font-size:23px; }
-    .success-box b { display:block; font-size:15px; }
-    .success-box p { color:#aeb9b1; font-size:10px; margin-top:5px; line-height:1.5; }
-    .summary-mini { margin-top:11px; padding:10px; border:1px solid #2a3c32; border-radius:10px; text-align:left; }
-    .summary-mini div { display:flex; justify-content:space-between; gap:8px; padding:4px 0; color:#9daaa2; font-size:10px; }
-    .summary-mini strong { color:#e4eee7; text-align:right; }
-    .notify { background:#1b222a; border:1px solid #303943; padding:12px; border-radius:12px; }
-    .notify-top { display:flex; align-items:center; gap:8px; margin-bottom:9px; }
-    .notify-top .tg-avatar { width:27px; height:27px; flex-basis:27px; }
-    .notify-top b { font-size:11px; }
-    .notify-top small { display:block; color:#9ca4b0; font-size:9px; }
-    .notify h4 { margin:0 0 6px; font-size:13px; }
-    .notify p { color:#c4c9d1; font-size:10px; line-height:1.55; }
-    .notify-foot { color:#929aa5; font-size:9px; text-align:right; margin-top:8px; }
-    .dashboard { background:#0c0e12; border:1px solid #30343c; border-radius:13px; padding:12px; }
-    .dash-top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:11px; border-bottom:1px solid #292e36; }
-    .dash-brand { display:flex; align-items:center; gap:7px; font-size:11px; font-weight:900; letter-spacing:.04em; }
-    .dash-brand span { width:23px; height:23px; display:grid; place-items:center; border-radius:8px; background:#e5e9f1; color:#14171c; }
-    .dash-user { color:#a3a9b4; font-size:9px; }
-    .dash-greeting { margin:13px 0 9px; }
-    .dash-greeting b { font-size:14px; }
-    .dash-greeting p { color:#9097a2; font-size:9px; margin-top:2px; }
-    .stat-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
-    .stat { min-width:0; padding:10px; border:1px solid #2b3039; border-radius:9px; background:#15181e; }
-    .stat span { display:block; color:#989faa; font-size:9px; }
-    .stat b { display:block; font-size:21px; line-height:1.2; margin-top:5px; }
-    .stat small { display:block; color:#80c49f; font-size:8px; margin-top:3px; }
-    .dash-panel { margin-top:9px; border:1px solid #2b3039; border-radius:9px; background:#14171c; padding:10px; }
-    .dash-panel-head { display:flex; justify-content:space-between; gap:8px; margin-bottom:8px; font-size:10px; font-weight:800; }
-    .dash-panel-head small { color:#98a0ac; font-size:8px; font-weight:500; }
-    .booking-row { display:grid; grid-template-columns:43px minmax(0,1fr) auto; align-items:center; gap:8px; padding:8px 0; border-top:1px solid #272c34; }
-    .booking-row:first-of-type { border-top:0; }
-    .time { padding:6px 3px; border-radius:6px; background:#232a34; text-align:center; color:#dce4f4; font-size:9px; font-weight:800; }
-    .booking-client { min-width:0; }
-    .booking-client b { display:block; font-size:9px; }
-    .booking-client small { display:block; color:#8f97a3; font-size:8px; margin-top:2px; }
-    .status { border-radius:99px; padding:4px 6px; background:#20372c; color:#92d8ad; font-size:8px; white-space:nowrap; }
-    .dash-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin-top:9px; }
-    .dash-nav span { text-align:center; border:1px solid #2a3038; border-radius:7px; padding:7px 2px; color:#a9b0ba; font-size:8px; }
-    .dash-nav span.active { background:#262c36; color:#fff; border-color:#444c59; }
-    .manage-list { display:grid; gap:7px; }
-    .manage-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px; background:#171a20; border:1px solid #2c313a; border-radius:9px; }
-    .manage-row b { display:block; font-size:10px; }
-    .manage-row small { display:block; color:#999faa; font-size:8px; margin-top:2px; }
-    .toggle { color:#91d6aa; font-size:9px; white-space:nowrap; }
-    .benefits { display:grid; gap:8px; margin-top:14px; }
-    .benefit { display:flex; align-items:flex-start; gap:9px; padding:11px 12px; border:1px solid #2b3039; background:#12151a; border-radius:12px; }
-    .benefit-mark { display:grid; place-items:center; width:20px; height:20px; flex:0 0 20px; border-radius:50%; background:#21382c; color:#9de0b7; font-size:11px; font-weight:900; }
-    .benefit span { color:#c0c5ce; font-size:12px; line-height:1.5; }
-    .benefit b { color:#fff; }
-    .closing { margin-top:26px; padding:19px 16px; border:1px solid #414958; border-radius:18px; background:linear-gradient(145deg,#202735,#12151b); }
-    .closing h3 { font-size:20px; margin-bottom:7px; }
-    .closing p { color:#b7beca; font-size:12px; line-height:1.6; }
-    .cta { display:flex; flex-direction:column; gap:9px; margin-top:14px; }
-    .cta a { display:flex; min-height:48px; align-items:center; justify-content:center; padding:12px 16px; border-radius:12px; font-size:13px; font-weight:850; text-align:center; }
-    .cta-primary { background:#eef1f7; color:#11141a; }
-    .cta-secondary { background:#252b35; color:#e5e8ee; border:1px solid #414957; }
-    .footnote { text-align:center; color:#727985; font-size:10px; line-height:1.5; margin-top:19px; }
-    .sticky-cta { position:fixed; z-index:20; left:0; right:0; bottom:0; padding:9px 16px calc(9px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,#090a0d00,#090a0dee 26%); }
-    .sticky-inner { width:min(100%,526px); margin:0 auto; }
-    .sticky-inner a { display:flex; align-items:center; justify-content:center; min-height:46px; border-radius:13px; background:#edf0f6; color:#14171d; font-size:13px; font-weight:850; box-shadow:0 7px 24px #0008; }
-    @media (min-width:700px) {
-      body { padding:24px 0; }
-      .page { border:1px solid #1e222a; border-radius:28px; padding:0 25px 42px; background:#0b0d11; box-shadow:0 24px 90px #0008; }
-      .sticky-cta { display:none; }
-    }
-    @media (max-width:360px) {
-      .page { padding-left:13px; padding-right:13px; }
-      h1 { font-size:28px; }
-      .shot { padding:8px; }
-      .calendar-grid { gap:3px; }
-      .slot-grid { gap:4px; }
-      .slot { font-size:9px; }
-      .top-tag { font-size:9px; padding:5px 7px; }
-    }
-    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+    :root{color-scheme:dark;--bg:#090a0d;--surface:#14161b;--surface2:#1b1e25;--surface3:#222630;--line:#30343e;--text:#f4f5f7;--muted:#a5aab4;--soft:#777e8a;--accent:#e7ebf3;--green:#8ed6ad;--blue:#b7c8f3}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;background:var(--bg)}
+    body{margin:0;background:radial-gradient(ellipse at 50% -150px,#222735 0,transparent 58%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    a{color:inherit;text-decoration:none}
+    button{font:inherit}
+    .page{width:min(100%,560px);margin:0 auto;padding:0 14px calc(88px + env(safe-area-inset-bottom))}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 3px 18px}
+    .brand{display:flex;align-items:center;gap:10px;min-width:0}
+    .logo{width:37px;height:37px;flex:0 0 37px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#f4f6fb,#a9b5cb);color:#11141a;font-weight:950;font-size:17px}
+    .brand-name{font-size:13px;font-weight:900;letter-spacing:.13em}
+    .brand-sub{font-size:9px;color:#9298a4;letter-spacing:.07em;margin-top:1px}
+    .top-tag{border:1px solid #3a404d;color:#cbd0d9;border-radius:99px;padding:6px 9px;font-size:9px;white-space:nowrap;flex:0 0 auto}
+    .intro{padding:9px 3px 18px}
+    .eyebrow{font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:#b9c5df}
+    h1{font-size:clamp(30px,8.5vw,39px);line-height:1.05;letter-spacing:-.05em;margin:10px 0 11px;font-weight:900}
+    h2{font-size:23px;line-height:1.15;letter-spacing:-.035em;margin:0;font-weight:850}
+    h3{font-size:15px;line-height:1.2;margin:0;font-weight:800}
+    p{margin:0}
+    .intro p{font-size:13px;color:#bcc1cb;line-height:1.65}
+    .progress{display:flex;gap:4px;padding:0 2px 14px}
+    .progress i{height:3px;flex:1;background:#272b34;border-radius:9px}
+    .progress i:first-child{background:#e8ebf3}
+    .slide{position:relative;margin:0 0 15px;padding:17px 15px 15px;border:1px solid #2d323c;border-radius:21px;background:linear-gradient(150deg,#171a20 0%,#111318 100%);box-shadow:0 12px 30px #00000028;overflow:hidden}
+    .slide:before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(180deg,#c7d1e8,#596274);opacity:.5}
+    .slide-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+    .slide-count{font-size:9px;color:#9da4b1;font-weight:850;letter-spacing:.12em}
+    .slide-type{font-size:9px;border:1px solid #353b47;color:#c0c6d1;padding:4px 7px;border-radius:99px;white-space:nowrap}
+    .slide-title{font-size:21px;line-height:1.13;font-weight:880;letter-spacing:-.035em;margin:0 0 7px}
+    .slide-copy{font-size:12px;color:#adb3bd;line-height:1.6;margin:0 0 13px}
+    .visual{background:#0d0f13;border:1px solid #303540;border-radius:15px;padding:10px;min-width:0}
+    .visual-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;font-size:9px;color:#9299a5;letter-spacing:.07em}
+    .pill{font-size:8px;color:#c5ccda;border:1px solid #3a414e;padding:4px 6px;border-radius:99px;white-space:nowrap}
+    .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+    .duo-card{background:#191d24;border:1px solid #303641;border-radius:12px;padding:10px;min-width:0}
+    .duo-icon{font-size:18px;margin-bottom:6px}
+    .duo-card b{display:block;font-size:11px;margin-bottom:3px}
+    .duo-card span{display:block;color:#9fa6b2;font-size:9px;line-height:1.45}
+    .tg{overflow:hidden;border:1px solid #343b46;border-radius:12px;background:#1e242b}
+    .tg-top{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#292f38}
+    .avatar{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#e1e6f0;color:#14171c;font-size:11px;font-weight:900;flex:0 0 27px}
+    .tg-top b{display:block;font-size:10px;line-height:1.2}
+    .tg-top small{display:block;color:#a0a8b5;font-size:8px;margin-top:2px}
+    .tg-content{padding:10px;background:linear-gradient(145deg,#1d252d,#20252c)}
+    .bubble{background:#303943;border-radius:4px 12px 12px 12px;padding:10px;color:#edf0f4;font-size:10px;line-height:1.5;max-width:96%}
+    .bubble b{font-size:11px;color:#fff}
+    .bubble-time{text-align:right;color:#9da7b3;font-size:8px;margin-top:4px}
+    .tg-button{background:#4a5869;color:#fff;border-radius:8px;text-align:center;padding:9px 8px;font-size:10px;font-weight:800;margin-top:7px}
+    .tg-button.light{background:#e8ecf4;color:#171a20}
+    .mini-brand{display:flex;align-items:center;gap:7px;margin-bottom:11px}
+    .mini-mark{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#e6eaf2;color:#15181d;font-weight:950;font-size:11px}
+    .mini-brand b{display:block;font-size:10px}
+    .mini-brand small{display:block;color:#9199a5;font-size:8px}
+    .mini-title{font-size:15px;font-weight:850;line-height:1.2;margin:0 0 5px}
+    .mini-muted{font-size:9px;color:#9299a4;line-height:1.45;margin-bottom:10px}
+    .service{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #303641;background:#171a20;border-radius:10px;margin-top:6px;min-width:0}
+    .service.active{border-color:#c1cbe0;background:#222833}
+    .service-emoji{width:28px;height:28px;display:grid;place-items:center;background:#292f39;border-radius:8px;flex:0 0 28px;font-size:14px}
+    .service-name{flex:1;min-width:0}
+    .service-name b{display:block;font-size:10px}
+    .service-name small{display:block;color:#9199a5;font-size:8px;margin-top:2px}
+    .service-price{font-size:9px;font-weight:850;white-space:nowrap}
+    .tick{width:15px;height:15px;display:grid;place-items:center;border-radius:50%;background:#e4e9f2;color:#11141a;font-size:9px;font-weight:900;flex:0 0 15px}
+    .mock-cta{margin-top:9px;background:#e8ecf4;color:#14171d;text-align:center;border-radius:9px;padding:10px;font-size:10px;font-weight:900}
+    .cal-title{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:850;margin:10px 0}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+    .cal-grid span{min-width:0;aspect-ratio:1/1;border-radius:7px;display:grid;place-items:center;background:#1a1e25;color:#cbd0da;font-size:8px}
+    .cal-grid span.label{background:transparent;color:#777f8c;font-size:7px}
+    .cal-grid span.selected{background:#e7ebf3;color:#12151a;font-weight:900}
+    .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:10px}
+    .slot{border:1px solid #343b47;border-radius:8px;text-align:center;padding:8px 2px;font-size:9px;font-weight:750;color:#cbd1dc}
+    .slot.active{background:#e6eaf2;color:#13161c;border-color:#e6eaf2}
+    .field{margin-top:8px}
+    .field label{display:block;color:#a0a7b3;font-size:8px;margin-bottom:4px}
+    .field div{border:1px solid #333a45;border-radius:8px;padding:9px;background:#171a20;color:#e2e5eb;font-size:10px}
+    .success{border:1px solid #31523f;background:#142019;border-radius:12px;padding:14px;text-align:center}
+    .success-mark{width:39px;height:39px;border-radius:50%;display:grid;place-items:center;margin:0 auto 7px;background:#234b34;color:#9be0b6;font-size:22px;font-weight:900}
+    .success b{display:block;font-size:14px}
+    .success p{font-size:9px;color:#aab8af;margin-top:4px}
+    .success-rows{margin-top:10px;border:1px solid #2c4436;border-radius:9px;padding:8px;text-align:left}
+    .success-rows div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:9px;color:#a7b1aa}
+    .success-rows strong{color:#e5eee8;text-align:right}
+    .notification{background:#1b222a;border:1px solid #333d49;border-radius:12px;padding:11px}
+    .notification-head{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+    .notification-head b{font-size:10px}
+    .notification-head small{display:block;color:#9ba4b0;font-size:8px;margin-top:2px}
+    .notification h4{font-size:12px;margin:0 0 7px}
+    .notification p{font-size:9px;line-height:1.6;color:#c4cad2}
+    .notification p strong{color:#fff}
+    .dashboard{background:#0e1014;border:1px solid #333943;border-radius:12px;padding:10px}
+    .dash-top{display:flex;align-items:center;justify-content:space-between;gap:7px;border-bottom:1px solid #2b3039;padding-bottom:8px}
+    .dash-logo{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.06em;font-weight:900}
+    .dash-logo span{width:21px;height:21px;border-radius:7px;background:#e5e9f1;color:#14171b;display:grid;place-items:center}
+    .dash-user{font-size:8px;color:#9ba2ae}
+    .dash-heading{margin:10px 0 8px}
+    .dash-heading b{display:block;font-size:12px}
+    .dash-heading small{font-size:8px;color:#969eaa}
+    .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .stat{padding:8px;border:1px solid #2d333d;border-radius:8px;background:#171a20}
+    .stat small{display:block;font-size:8px;color:#969eaa}
+    .stat b{display:block;font-size:18px;margin-top:3px;line-height:1.1}
+    .stat em{font-size:7px;color:#8bd2a8;font-style:normal}
+    .dash-panel{margin-top:7px;padding:8px;border:1px solid #2c323b;border-radius:8px;background:#15181d}
+    .panel-title{display:flex;justify-content:space-between;gap:6px;font-size:9px;font-weight:850;margin-bottom:6px}
+    .panel-title small{font-size:7px;font-weight:500;color:#929aa5}
+    .book-row{display:grid;grid-template-columns:39px minmax(0,1fr) auto;gap:6px;align-items:center;border-top:1px solid #2b3038;padding:7px 0}
+    .book-time{background:#252c36;color:#e1e7f2;border-radius:6px;padding:5px 2px;text-align:center;font-size:8px;font-weight:850}
+    .book-client{min-width:0}
+    .book-client b{display:block;font-size:8px}
+    .book-client small{display:block;font-size:7px;color:#969eaa;margin-top:2px}
+    .status{font-size:7px;color:#9cdeb5;background:#20392b;border-radius:99px;padding:4px 5px;white-space:nowrap}
+    .table-head,.table-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:6px;align-items:center;padding:8px 4px;font-size:8px}
+    .table-head{color:#939ba7;border-bottom:1px solid #2b3038;font-weight:800}
+    .table-row{border-bottom:1px solid #252a32;color:#dfe3e9}
+    .table-row:last-child{border-bottom:0}
+    .table-row small{display:block;color:#8f97a3;font-size:7px;margin-top:2px}
+    .badge{font-size:7px;border-radius:99px;background:#283a30;color:#95d8ad;padding:4px 5px;white-space:nowrap}
+    .client-row{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #2a3038}
+    .client-row:last-child{border-bottom:0}
+    .client-initial{width:26px;height:26px;border-radius:50%;background:#303845;color:#f1f3f7;display:grid;place-items:center;font-size:9px;font-weight:850;flex:0 0 26px}
+    .client-info{flex:1;min-width:0}
+    .client-info b{display:block;font-size:9px}
+    .client-info small{display:block;color:#969eaa;font-size:7px;margin-top:2px}
+    .client-count{font-size:8px;color:#cbd2de;white-space:nowrap}
+    .list-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border:1px solid #2d333d;background:#171a20;border-radius:9px;margin-top:6px}
+    .list-item b{display:block;font-size:9px}
+    .list-item small{display:block;color:#969eaa;font-size:7px;margin-top:2px}
+    .enabled{font-size:8px;color:#91d6aa;white-space:nowrap}
+    .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+    .week div{min-width:0;background:#191d24;border:1px solid #303640;border-radius:7px;padding:6px 1px;text-align:center}
+    .week small{display:block;color:#9ba2ad;font-size:7px}
+    .week b{display:block;font-size:9px;margin-top:4px}
+    .week .on{background:#252d39;border-color:#596477}
+    .hours{margin-top:8px;display:flex;justify-content:space-between;gap:8px;padding:9px;background:#171a20;border-radius:8px;color:#aeb5c0;font-size:8px}
+    .settings-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 8px;border:1px solid #2f3540;border-radius:8px;margin-top:6px;background:#171a20}
+    .settings-line span{font-size:8px;color:#aab1bd}
+    .settings-line b{font-size:8px;color:#e6e9ef;text-align:right;overflow-wrap:anywhere}
+    .link-box{margin-top:9px;padding:9px;border:1px dashed #596274;border-radius:8px;background:#1b2029}
+    .link-box small{display:block;color:#969eaa;font-size:7px;margin-bottom:4px}
+    .link-box b{display:block;font-size:8px;overflow-wrap:anywhere;color:#dfe5f1}
+    .result-grid{display:grid;gap:7px;margin-top:12px}
+    .result{display:flex;gap:8px;align-items:flex-start;padding:9px;border:1px solid #303640;background:#171a20;border-radius:10px}
+    .result i{width:17px;height:17px;flex:0 0 17px;border-radius:50%;display:grid;place-items:center;background:#243c2f;color:#9ce0b7;font-style:normal;font-size:9px;font-weight:900}
+    .result span{font-size:10px;color:#c2c8d1;line-height:1.45}
+    .result strong{color:#fff}
+    .foot{font-size:8px;color:#7f8793;line-height:1.5;text-align:center;margin-top:12px}
+    .cta{display:grid;gap:8px;margin-top:11px}
+    .cta a{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;padding:11px;border-radius:10px;font-size:11px;font-weight:900}
+    .cta-main{background:#e9edf5;color:#11151b}
+    .cta-alt{background:#252a33;border:1px solid #3e4654;color:#e3e7ed}
+    .sticky{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#090a0d00,#090a0df2 30%)}
+    .sticky a{display:flex;align-items:center;justify-content:center;width:min(100%,532px);margin:0 auto;min-height:44px;background:#edf0f6;color:#14171c;border-radius:12px;font-size:11px;font-weight:900;box-shadow:0 8px 25px #0008}
+    @media(min-width:700px){body{padding:20px 0}.page{border:1px solid #242933;border-radius:26px;background:#0b0d11;padding:0 20px 35px;box-shadow:0 25px 90px #0008}.sticky{display:none}}
+    @media(max-width:360px){.page{padding-left:10px;padding-right:10px}.slide{padding:15px 12px 13px}.slide-title{font-size:19px}.cal-grid{gap:3px}.slots{gap:4px}.slot{font-size:8px}.top-tag{font-size:8px;padding:5px 7px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
   </style>
 </head>
 <body>
   <main class="page">
     <header class="topbar">
-      <div class="brand">
-        <div class="logo">B</div>
-        <div><div class="brand-name">BOOKINGOS</div><div class="brand-sub">ОНЛАЙН-ЗАПИСЬ И УПРАВЛЕНИЕ</div></div>
-      </div>
-      <div class="top-tag">Демонстрация · 2 минуты</div>
+      <div class="brand"><div class="logo">B</div><div><div class="brand-name">BOOKINGOS</div><div class="brand-sub">ОНЛАЙН-ЗАПИСЬ И КАБИНЕТ БИЗНЕСА</div></div></div>
+      <div class="top-tag">13 экранов · 2 минуты</div>
     </header>
 
-    <section>
-      <div class="eyebrow">Для бизнеса, который ценит своих клиентов</div>
-      <h1>Ваш бизнес заслуживает удобной записи</h1>
-      <p class="hero-copy">Вы уже вкладываете силы в качество услуг, сервис и атмосферу. Заботитесь о клиентах, развиваете своё дело и хотите, чтобы людям было приятно возвращаться. <strong>Но путь к записи тоже должен быть удобным.</strong></p>
-      <div class="intro-note"><b>Представьте:</b> клиент увидел вашу страницу и хочет записаться. Ему нужно написать, дождаться ответа, уточнить свободное время и договориться. А вы в этот момент можете быть заняты с другим клиентом.</div>
+    <section class="intro">
+      <div class="eyebrow">Мобильная презентация BookingOS</div>
+      <h1>Запись клиентов и управление бизнесом — в одной системе</h1>
+      <p>BookingOS объединяет Telegram-запись для ваших клиентов и личный веб-кабинет для владельца или менеджера. Ниже показано, как система выглядит с обеих сторон и как проходит весь процесс — от выбора услуги до управления заявками.</p>
     </section>
+    <div class="progress" aria-label="13 экранов"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
-    <section class="section">
-      <div class="section-head">
-        <div class="eyebrow">Знакомая ситуация?</div>
-        <h2>Когда запись становится сложнее, чем сама услуга</h2>
-        <p>С ростом количества обращений ручная организация начинает отнимать всё больше времени.</p>
+    <section class="slide" id="slide-1">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 01 / 13</span><span class="slide-type">Общее представление</span></div>
+      <div class="slide-title">Что такое BookingOS</div>
+      <p class="slide-copy">Это система, которая помогает принимать онлайн-записи через Telegram и управлять ими через личный кабинет. Клиенту — простой путь к записи. Владельцу — единое место для работы с заявками и клиентами.</p>
+      <div class="duo">
+        <div class="duo-card"><div class="duo-icon">📲</div><b>Для клиента</b><span>Telegram-бот и мини-приложение: выбор услуги, даты и свободного времени, ввод контактов и подтверждение.</span></div>
+        <div class="duo-card"><div class="duo-icon">🖥</div><b>Для владельца</b><span>Веб-кабинет: записи, клиенты, услуги, расписание, уведомления и основные показатели.</span></div>
       </div>
-      <div class="story-list">
-        <div class="story-item"><div class="story-icon">⌛</div><div><b>Клиенту приходится ждать</b><span>Он пишет вам, спрашивает о свободном времени и ждёт, пока вы сможете ответить. Иногда за это время он выбирает другое место.</span></div></div>
-        <div class="story-item"><div class="story-icon">🗒</div><div><b>Записи разбросаны по разным местам</b><span>Часть — в мессенджерах, часть — в таблице Excel, часть — в заметках или на бумаге. Нужно всё перепроверять вручную.</span></div></div>
-        <div class="story-item"><div class="story-icon">📊</div><div><b>Отчёты и контроль занимают время</b><span>Чтобы понять, сколько было записей и кто должен прийти, приходится собирать информацию самостоятельно.</span></div></div>
-      </div>
-      <div class="transition-card">
-        <div class="eyebrow">Решение — BookingOS</div>
-        <h3>Клиент записывается сам. Все заявки собираются в одном месте.</h3>
-        <p>BookingOS объединяет запись через Telegram и веб-кабинет, в котором владелец или менеджер может работать с заявками, клиентами, услугами и расписанием.</p>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <div class="eyebrow">Сначала — глазами клиента</div>
-        <h2>Записаться можно самостоятельно, в несколько шагов</h2>
-        <p>Клиенту не нужно вести долгую переписку или ждать, когда освободится администратор.</p>
-      </div>
-      <div class="steps">
-        <div class="step"><div class="step-num">1</div><div><b>Открывает вашу ссылку</b><p>Переходит из соцсетей, сайта или сообщения в Telegram.</p></div></div>
-        <div class="step"><div class="step-num">2</div><div><b>Выбирает услугу, дату и время</b><p>Видит доступные варианты и подбирает удобный для себя.</p></div></div>
-        <div class="step"><div class="step-num">3</div><div><b>Оставляет имя и телефон</b><p>Подтверждает заявку без дополнительной переписки.</p></div></div>
-        <div class="step"><div class="step-num">4</div><div><b>Получает подтверждение</b><p>Видит информацию о своей записи в Telegram.</p></div></div>
-      </div>
-    </section>
-
-    <section class="screens-intro">
-      <div class="eyebrow">Как это выглядит на экране</div>
-      <h2 style="margin-top:8px">Путь клиента в BookingOS</h2>
-      <p class="screen-desc">Ниже — визуальные примеры экранов записи и сообщений. Они показывают последовательность действий и то, что видит клиент.</p>
-    </section>
-
-    <section class="screen-section">
-      <div class="screen-label">Экран 01 · Telegram</div>
-      <div class="screen-title">Приветствие и переход к записи</div>
-      <p class="screen-desc">Клиент открывает персональную ссылку и видит сообщение вашего бизнеса с кнопкой онлайн-записи.</p>
-      <div class="shot">
-        <div class="shot-top"><span>ПЕРЕПИСКА В TELEGRAM</span><span class="tiny-pill">Вид клиента</span></div>
-        <div class="tg-window">
-          <div class="tg-head"><div class="tg-avatar">B</div><div><b>Ваш бизнес</b><small>бот · онлайн</small></div></div>
-          <div class="tg-body">
-            <div class="bubble"><strong>Здравствуйте! 👋</strong><br><br>Рады вас видеть. Здесь вы можете выбрать услугу, дату и удобное время для записи.<div class="bubble-time">10:42 ✓✓</div></div>
-            <div class="tg-keyboard"><div class="tg-key">📅 Записаться онлайн</div><div class="tg-key">✂️ Услуги　　ℹ️ О бизнесе</div></div>
-          </div>
+      <div class="visual" style="margin-top:10px">
+        <div class="visual-head"><span>ДВЕ ЧАСТИ ОДНОЙ СИСТЕМЫ</span><span class="pill">BookingOS</span></div>
+        <div class="tg" style="padding:10px;background:#171d25">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:10px;font-weight:850">Клиентская запись</span><span style="font-size:9px;color:#aeb9ca">↔</span><span style="font-size:10px;font-weight:850">Кабинет бизнеса</span></div>
+          <div style="display:grid;grid-template-columns:1fr 18px 1fr;align-items:center;gap:4px;margin-top:8px"><div style="padding:9px 5px;text-align:center;background:#303a48;border-radius:8px;font-size:9px">Telegram</div><div style="text-align:center;color:#cbd4e4">⇄</div><div style="padding:9px 5px;text-align:center;background:#303a48;border-radius:8px;font-size:9px">Web</div></div>
         </div>
       </div>
     </section>
 
-    <section class="screen-section">
-      <div class="screen-label">Экран 02 · Выбор услуги</div>
-      <div class="screen-title">Клиент выбирает, что ему нужно</div>
-      <p class="screen-desc">Услуги, стоимость и длительность собраны на одном экране. Владелец управляет списком из кабинета.</p>
-      <div class="shot">
-        <div class="shot-top"><span>TELEGRAM MINI APP</span><span class="tiny-pill">Шаг 1 из 4</span></div>
-        <div class="app-window">
-          <div class="app-brand"><div class="app-mark">B</div><div><b>Ваш бизнес</b><small>Онлайн-запись</small></div></div>
-          <h4>Выберите услугу</h4><div class="app-hint">Какую услугу вы хотите забронировать?</div>
-          <div class="service-card selected"><div class="service-emoji">✂️</div><div class="service-info"><b>Стрижка</b><small>45 минут</small></div><div class="service-price">1 500 ₽</div><div class="check">✓</div></div>
-          <div class="service-card"><div class="service-emoji">💈</div><div class="service-info"><b>Стрижка и укладка</b><small>60 минут</small></div><div class="service-price">2 200 ₽</div></div>
-          <div class="service-card"><div class="service-emoji">🧔</div><div class="service-info"><b>Оформление бороды</b><small>30 минут</small></div><div class="service-price">900 ₽</div></div>
-          <div class="mock-button">Продолжить</div>
+    <section class="slide" id="slide-2">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 02 / 13</span><span class="slide-type">Клиент · Telegram</span></div>
+      <div class="slide-title">Клиент открывает вашу персональную ссылку</div>
+      <p class="slide-copy">Ссылку можно разместить в социальных сетях, добавить на сайт или отправить человеку в сообщении. Клиент попадает в Telegram и видит приветствие вашего бизнеса.</p>
+      <div class="visual">
+        <div class="visual-head"><span>TELEGRAM · ЧАТ С БОТОМ</span><span class="pill">Вид клиента</span></div>
+        <div class="tg">
+          <div class="tg-top"><div class="avatar">B</div><div><b>Ваш бизнес</b><small>бот · онлайн</small></div></div>
+          <div class="tg-content"><div class="bubble"><b>Здравствуйте! 👋</b><br>Рады вас видеть. Здесь вы можете выбрать услугу, дату и удобное время для записи.<div class="bubble-time">10:42 ✓✓</div></div><div class="tg-button light">📅 Записаться онлайн</div><div class="tg-button">✂️ Услуги　　ℹ️ О бизнесе</div></div>
         </div>
       </div>
     </section>
 
-    <section class="screen-section">
-      <div class="screen-label">Экран 03 · Дата и время</div>
-      <div class="screen-title">Выбирает свободное окошко</div>
-      <p class="screen-desc">Клиенту не нужно спрашивать в сообщениях, когда вы свободны. Он выбирает из доступных вариантов.</p>
-      <div class="shot">
-        <div class="shot-top"><span>TELEGRAM MINI APP</span><span class="tiny-pill">Шаг 2 из 4</span></div>
-        <div class="app-window">
-          <div class="app-brand"><div class="app-mark">B</div><div><b>Ваш бизнес</b><small>Онлайн-запись</small></div></div>
-          <h4>Выберите дату</h4><div class="app-hint">Доступное время зависит от расписания бизнеса.</div>
-          <div class="calendar-head"><span>Декабрь 2026</span><span>‹　›</span></div>
-          <div class="calendar-grid">
-            <span class="day">ПН</span><span class="day">ВТ</span><span class="day">СР</span><span class="day">ЧТ</span><span class="day">ПТ</span><span class="day">СБ</span><span class="day">ВС</span>
-            <span>14</span><span>15</span><span>16</span><span>17</span><span class="active">18</span><span>19</span><span>20</span>
-          </div>
-          <div class="calendar-head" style="margin-top:14px"><span>Свободное время</span><span class="tiny-pill">18 декабря</span></div>
-          <div class="slot-grid"><span class="slot">10:00</span><span class="slot active">11:30</span><span class="slot">13:00</span><span class="slot">14:30</span><span class="slot">16:00</span><span class="slot">17:30</span></div>
-          <div class="mock-button">Продолжить</div>
-        </div>
+    <section class="slide" id="slide-3">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 03 / 13</span><span class="slide-type">Клиент · Выбор услуги</span></div>
+      <div class="slide-title">Выбирает нужную услугу</div>
+      <p class="slide-copy">После нажатия «Записаться онлайн» открывается форма записи. Клиент видит список услуг, их стоимость и длительность, а затем выбирает подходящий вариант.</p>
+      <div class="visual">
+        <div class="visual-head"><span>TELEGRAM MINI APP</span><span class="pill">Шаг 1 из 4</span></div>
+        <div class="mini-brand"><div class="mini-mark">B</div><div><b>Ваш бизнес</b><small>Онлайн-запись</small></div></div>
+        <div class="mini-title">Выберите услугу</div><div class="mini-muted">Какую услугу вы хотите забронировать?</div>
+        <div class="service active"><div class="service-emoji">✂️</div><div class="service-name"><b>Стрижка</b><small>45 минут</small></div><div class="service-price">1 500 ₽</div><div class="tick">✓</div></div>
+        <div class="service"><div class="service-emoji">💈</div><div class="service-name"><b>Стрижка и укладка</b><small>60 минут</small></div><div class="service-price">2 200 ₽</div></div>
+        <div class="service"><div class="service-emoji">🧔</div><div class="service-name"><b>Оформление бороды</b><small>30 минут</small></div><div class="service-price">900 ₽</div></div>
+        <div class="mock-cta">Продолжить</div>
       </div>
     </section>
 
-    <section class="screen-section">
-      <div class="screen-label">Экран 04 · Контакты и подтверждение</div>
-      <div class="screen-title">Оставляет контакты — и готово</div>
-      <p class="screen-desc">После отправки формы клиент видит подтверждение с деталями записи.</p>
-      <div class="shot">
-        <div class="shot-top"><span>TELEGRAM MINI APP</span><span class="tiny-pill">Заявка оформлена</span></div>
-        <div class="app-window">
-          <div class="success-box">
-            <div class="success-icon">✓</div>
-            <b>Вы записаны!</b>
-            <p>Спасибо! Информация о вашей записи сохранена.</p>
-            <div class="summary-mini">
-              <div><span>Услуга</span><strong>Стрижка</strong></div>
-              <div><span>Дата</span><strong>18 декабря</strong></div>
-              <div><span>Время</span><strong>11:30</strong></div>
-              <div><span>Имя</span><strong>Александр</strong></div>
-            </div>
-          </div>
-        </div>
+    <section class="slide" id="slide-4">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 04 / 13</span><span class="slide-type">Клиент · Дата и время</span></div>
+      <div class="slide-title">Выбирает удобную дату и время</div>
+      <p class="slide-copy">Клиент видит календарь и доступные временные слоты. Он выбирает то время, которое подходит ему, из вариантов, доступных по расписанию бизнеса.</p>
+      <div class="visual">
+        <div class="visual-head"><span>TELEGRAM MINI APP</span><span class="pill">Шаг 2 из 4</span></div>
+        <div class="mini-brand"><div class="mini-mark">B</div><div><b>Ваш бизнес</b><small>Онлайн-запись</small></div></div>
+        <div class="mini-title">Выберите дату</div><div class="mini-muted">Доступное время зависит от расписания бизнеса.</div>
+        <div class="cal-title"><span>Декабрь 2026</span><span>‹　›</span></div>
+        <div class="cal-grid"><span class="label">ПН</span><span class="label">ВТ</span><span class="label">СР</span><span class="label">ЧТ</span><span class="label">ПТ</span><span class="label">СБ</span><span class="label">ВС</span><span>14</span><span>15</span><span>16</span><span>17</span><span class="selected">18</span><span>19</span><span>20</span></div>
+        <div class="cal-title" style="margin-top:12px"><span>Свободное время</span><span class="pill">18 декабря</span></div>
+        <div class="slots"><span class="slot">10:00</span><span class="slot active">11:30</span><span class="slot">13:00</span><span class="slot">14:30</span><span class="slot">16:00</span><span class="slot">17:30</span></div>
+        <div class="mock-cta">Продолжить</div>
       </div>
     </section>
 
-    <section class="section">
-      <div class="section-head">
-        <div class="eyebrow">Теперь — глазами владельца или менеджера</div>
-        <h2>Все новые записи приходят к вам</h2>
-        <p>Вы получаете уведомления в Telegram, а детали и дальнейшая работа доступны в веб-кабинете BookingOS.</p>
+    <section class="slide" id="slide-5">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 05 / 13</span><span class="slide-type">Клиент · Подтверждение</span></div>
+      <div class="slide-title">Оставляет контакты и получает подтверждение</div>
+      <p class="slide-copy">Клиент вводит имя и номер телефона, проверяет детали и отправляет запись. После успешного оформления он видит подтверждение с выбранной услугой, датой и временем.</p>
+      <div class="visual">
+        <div class="visual-head"><span>TELEGRAM MINI APP</span><span class="pill">Шаг 3–4 из 4</span></div>
+        <div class="mini-title">Ваши контакты</div>
+        <div class="field"><label>ИМЯ</label><div>Александр</div></div>
+        <div class="field"><label>НОМЕР ТЕЛЕФОНА</label><div>+7 900 000-00-00</div></div>
+        <div class="mock-cta" style="margin-bottom:10px">Подтвердить запись</div>
+        <div class="success"><div class="success-mark">✓</div><b>Вы записаны!</b><p>Информация о вашей записи сохранена.</p><div class="success-rows"><div><span>Услуга</span><strong>Стрижка</strong></div><div><span>Дата</span><strong>18 декабря</strong></div><div><span>Время</span><strong>11:30</strong></div><div><span>Имя</span><strong>Александр</strong></div></div></div>
       </div>
     </section>
 
-    <section class="screen-section">
-      <div class="screen-label">Экран 05 · Уведомление владельцу</div>
-      <div class="screen-title">Новая заявка — прямо в Telegram</div>
-      <p class="screen-desc">В уведомлении указаны основные детали: кто записался, на какую услугу, дату и время.</p>
-      <div class="shot">
-        <div class="shot-top"><span>TELEGRAM · УВЕДОМЛЕНИЕ</span><span class="tiny-pill">Вид владельца</span></div>
-        <div class="notify">
-          <div class="notify-top"><div class="tg-avatar">B</div><div><b>BookingOS · Уведомления</b><small>бот</small></div></div>
+    <section class="slide" id="slide-6">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 06 / 13</span><span class="slide-type">Владелец · Telegram</span></div>
+      <div class="slide-title">Вы получаете уведомление о новой записи</div>
+      <p class="slide-copy">После оформления заявки владельцу или менеджеру приходит сообщение в Telegram. В нём собраны основные сведения о клиенте, выбранной услуге, дате и времени.</p>
+      <div class="visual">
+        <div class="visual-head"><span>TELEGRAM · УВЕДОМЛЕНИЕ</span><span class="pill">Вид владельца</span></div>
+        <div class="notification">
+          <div class="notification-head"><div class="avatar">B</div><div><b>BookingOS · Уведомления</b><small>бот</small></div></div>
           <h4>🎉 Новая запись!</h4>
-          <p><b>Клиент:</b> Александр<br><b>Телефон:</b> +7 900 ***-**-**<br><b>Услуга:</b> Стрижка<br><b>Дата:</b> 18 декабря<br><b>Время:</b> 11:30</p>
-          <div class="notify-foot">10:43</div>
+          <p><strong>Клиент:</strong> Александр<br><strong>Телефон:</strong> +7 900 ***-**-**<br><strong>Услуга:</strong> Стрижка<br><strong>Дата:</strong> 18 декабря<br><strong>Время:</strong> 11:30</p>
         </div>
       </div>
     </section>
 
-    <section class="screen-section">
-      <div class="screen-label">Экран 06 · Личный кабинет</div>
-      <div class="screen-title">Общая картина бизнеса — на одном экране</div>
-      <p class="screen-desc">В кабинете можно просматривать записи и основные показатели, не собирая данные из разных переписок.</p>
-      <div class="shot">
-        <div class="shot-top"><span>ВЕБ-КАБИНЕТ BOOKINGOS</span><span class="tiny-pill">Обзор</span></div>
+    <section class="slide" id="slide-7">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 07 / 13</span><span class="slide-type">Владелец · Обзор</span></div>
+      <div class="slide-title">Вся основная информация — в личном кабинете</div>
+      <p class="slide-copy">На главном экране кабинета отображаются сводные показатели и ближайшие записи. Так владелец может быстро оценить ситуацию и перейти к нужному разделу.</p>
+      <div class="visual">
+        <div class="visual-head"><span>ВЕБ-КАБИНЕТ BOOKINGOS</span><span class="pill">Обзор</span></div>
         <div class="dashboard">
-          <div class="dash-top"><div class="dash-brand"><span>B</span> BOOKINGOS</div><div class="dash-user">Ваш бизнес　⌄</div></div>
-          <div class="dash-greeting"><b>Добро пожаловать!</b><p>Сводка по записям и клиентам</p></div>
-          <div class="stat-grid">
-            <div class="stat"><span>Записи сегодня</span><b>8</b><small>На текущий день</small></div>
-            <div class="stat"><span>Всего клиентов</span><b>126</b><small>В вашей базе</small></div>
-            <div class="stat"><span>Ожидают</span><b>3</b><small>Новые заявки</small></div>
-            <div class="stat"><span>Услуг</span><b>6</b><small>В списке записи</small></div>
-          </div>
-          <div class="dash-panel">
-            <div class="dash-panel-head"><span>Ближайшие записи</span><small>Все заявки →</small></div>
-            <div class="booking-row"><div class="time">11:30</div><div class="booking-client"><b>Александр</b><small>Стрижка</small></div><span class="status">Новая</span></div>
-            <div class="booking-row"><div class="time">13:00</div><div class="booking-client"><b>Мария</b><small>Укладка</small></div><span class="status">Подтверждена</span></div>
-            <div class="booking-row"><div class="time">15:30</div><div class="booking-client"><b>Иван</b><small>Стрижка</small></div><span class="status">Подтверждена</span></div>
-          </div>
-          <div class="dash-nav"><span class="active">Обзор</span><span>Записи</span><span>Клиенты</span><span>Услуги</span></div>
+          <div class="dash-top"><div class="dash-logo"><span>B</span> BOOKINGOS</div><div class="dash-user">Ваш бизнес　⌄</div></div>
+          <div class="dash-heading"><b>Добро пожаловать!</b><small>Сводка по записям и клиентам</small></div>
+          <div class="stats"><div class="stat"><small>Записи сегодня</small><b>8</b><em>На текущий день</em></div><div class="stat"><small>Всего клиентов</small><b>126</b><em>В вашей базе</em></div><div class="stat"><small>Новые заявки</small><b>3</b><em>Ожидают обработки</em></div><div class="stat"><small>Услуг</small><b>6</b><em>В списке записи</em></div></div>
+          <div class="dash-panel"><div class="panel-title"><span>Ближайшие записи</span><small>Все заявки →</small></div><div class="book-row"><div class="book-time">11:30</div><div class="book-client"><b>Александр</b><small>Стрижка</small></div><span class="status">Новая</span></div><div class="book-row"><div class="book-time">13:00</div><div class="book-client"><b>Мария</b><small>Укладка</small></div><span class="status">Подтверждена</span></div></div>
         </div>
       </div>
     </section>
 
-    <section class="screen-section">
-      <div class="screen-label">Экран 07 · Управление</div>
-      <div class="screen-title">Услуги, расписание и клиенты — рядом</div>
-      <p class="screen-desc">Менеджер или владелец может обновлять список услуг, проверять клиентскую базу и настраивать рабочее время.</p>
-      <div class="shot">
-        <div class="shot-top"><span>ВЕБ-КАБИНЕТ BOOKINGOS</span><span class="tiny-pill">Управление</span></div>
+    <section class="slide" id="slide-8">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 08 / 13</span><span class="slide-type">Владелец · Записи</span></div>
+      <div class="slide-title">Все заявки собраны в одном разделе</div>
+      <p class="slide-copy">В разделе записей можно просматривать список клиентов и детали их визитов. Статус помогает понимать, какие заявки новые, а какие уже обработаны.</p>
+      <div class="visual">
+        <div class="visual-head"><span>ВЕБ-КАБИНЕТ BOOKINGOS</span><span class="pill">Записи</span></div>
         <div class="dashboard">
-          <div class="dash-top"><div class="dash-brand"><span>B</span> BOOKINGOS</div><div class="dash-user">Настройки</div></div>
-          <div class="dash-greeting"><b>Ваши услуги</b><p>Управляйте тем, что доступно для онлайн-записи</p></div>
-          <div class="manage-list">
-            <div class="manage-row"><div><b>Стрижка</b><small>45 минут · 1 500 ₽</small></div><span class="toggle">Активна</span></div>
-            <div class="manage-row"><div><b>Стрижка и укладка</b><small>60 минут · 2 200 ₽</small></div><span class="toggle">Активна</span></div>
-            <div class="manage-row"><div><b>Оформление бороды</b><small>30 минут · 900 ₽</small></div><span class="toggle">Активна</span></div>
-          </div>
-          <div class="dash-panel">
-            <div class="dash-panel-head"><span>Разделы кабинета</span><small>Быстрый доступ</small></div>
-            <div class="dash-nav"><span>Записи</span><span>Клиенты</span><span>График</span><span class="active">Услуги</span></div>
-          </div>
+          <div class="dash-top"><div class="dash-logo"><span>B</span> BOOKINGOS</div><div class="dash-user">Записи　⌄</div></div>
+          <div class="dash-heading"><b>Записи клиентов</b><small>Все обращения в одном списке</small></div>
+          <div class="table-head"><span>КЛИЕНТ</span><span>УСЛУГА / ВРЕМЯ</span><span>СТАТУС</span></div>
+          <div class="table-row"><span>Александр<small>18 декабря</small></span><span>Стрижка<small>11:30</small></span><span class="badge">Новая</span></div>
+          <div class="table-row"><span>Мария<small>18 декабря</small></span><span>Укладка<small>13:00</small></span><span class="badge">Подтв.</span></div>
+          <div class="table-row"><span>Иван<small>18 декабря</small></span><span>Стрижка<small>15:30</small></span><span class="badge">Подтв.</span></div>
+          <div class="table-row"><span>Елена<small>19 декабря</small></span><span>Уход<small>10:00</small></span><span class="badge">Новая</span></div>
         </div>
       </div>
     </section>
 
-    <section class="section">
-      <div class="section-head">
-        <div class="eyebrow">Что меняется в итоге</div>
-        <h2>Больше порядка в работе и меньше лишних действий</h2>
-        <p>BookingOS помогает сделать путь от интереса клиента до оформленной записи понятнее и удобнее.</p>
-      </div>
-      <div class="benefits">
-        <div class="benefit"><div class="benefit-mark">✓</div><span><b>Клиентам проще записаться.</b> Они могут выбрать услугу и время самостоятельно.</span></div>
-        <div class="benefit"><div class="benefit-mark">✓</div><span><b>Меньше ручной переписки.</b> Клиент оформляет заявку через форму записи.</span></div>
-        <div class="benefit"><div class="benefit-mark">✓</div><span><b>Заявки и клиенты собраны в одном месте.</b> Информация доступна в веб-кабинете.</span></div>
-        <div class="benefit"><div class="benefit-mark">✓</div><span><b>Больше времени на сам бизнес.</b> Меньше необходимости вести записи вручную.</span></div>
-        <div class="benefit"><div class="benefit-mark">✓</div><span><b>Больше возможностей получать записи.</b> Удобную ссылку можно разместить в соцсетях и отправлять клиентам.</span></div>
-      </div>
-      <div class="closing">
-        <h3>BookingOS — чтобы клиентам было проще записаться, а вам проще управлять бизнесом.</h3>
-        <p>Хотите подключить свой бизнес? Начните в Telegram: откройте бота и отправьте команду <b>/cabinet</b>. После этого бот проведёт вас по шагам создания кабинета.</p>
-        <div class="cta">
-          <a class="cta-primary" href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">Открыть Telegram-бот BookingOS</a>
-          <a class="cta-secondary" href="/dashboard">Перейти на сайт BookingOS</a>
+    <section class="slide" id="slide-9">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 09 / 13</span><span class="slide-type">Владелец · Клиенты</span></div>
+      <div class="slide-title">Контакты клиентов не теряются в переписках</div>
+      <p class="slide-copy">Информация о клиентах хранится в кабинете. Можно быстро найти контакт и посмотреть записи, которые связаны с клиентом.</p>
+      <div class="visual">
+        <div class="visual-head"><span>ВЕБ-КАБИНЕТ BOOKINGOS</span><span class="pill">Клиенты</span></div>
+        <div class="dashboard">
+          <div class="dash-top"><div class="dash-logo"><span>B</span> BOOKINGOS</div><div class="dash-user">Клиенты　⌄</div></div>
+          <div class="dash-heading"><b>Клиентская база</b><small>Контакты и информация о записях</small></div>
+          <div class="client-row"><div class="client-initial">А</div><div class="client-info"><b>Александр</b><small>+7 900 ***-**-**</small></div><span class="client-count">4 записи</span></div>
+          <div class="client-row"><div class="client-initial">М</div><div class="client-info"><b>Мария</b><small>+7 901 ***-**-**</small></div><span class="client-count">2 записи</span></div>
+          <div class="client-row"><div class="client-initial">И</div><div class="client-info"><b>Иван</b><small>+7 902 ***-**-**</small></div><span class="client-count">3 записи</span></div>
+          <div class="client-row"><div class="client-initial">Е</div><div class="client-info"><b>Елена</b><small>+7 903 ***-**-**</small></div><span class="client-count">1 запись</span></div>
         </div>
       </div>
-      <p class="footnote">BookingOS · Онлайн-запись и инструменты управления бизнесом<br>Примеры названий, клиентов, цен и статистики на экранах демонстрационные.</p>
+    </section>
+
+    <section class="slide" id="slide-10">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 10 / 13</span><span class="slide-type">Владелец · Услуги</span></div>
+      <div class="slide-title">Управляйте услугами, которые видят клиенты</div>
+      <p class="slide-copy">В кабинете можно добавлять услуги и редактировать информацию о них. Актуальный список отображается в клиентской форме записи.</p>
+      <div class="visual">
+        <div class="visual-head"><span>ВЕБ-КАБИНЕТ BOOKINGOS</span><span class="pill">Услуги</span></div>
+        <div class="dashboard">
+          <div class="dash-top"><div class="dash-logo"><span>B</span> BOOKINGOS</div><div class="dash-user">Управление　⌄</div></div>
+          <div class="dash-heading"><b>Ваши услуги</b><small>Список услуг для онлайн-записи</small></div>
+          <div class="list-item"><div><b>Стрижка</b><small>45 минут · 1 500 ₽</small></div><span class="enabled">Активна</span></div>
+          <div class="list-item"><div><b>Стрижка и укладка</b><small>60 минут · 2 200 ₽</small></div><span class="enabled">Активна</span></div>
+          <div class="list-item"><div><b>Оформление бороды</b><small>30 минут · 900 ₽</small></div><span class="enabled">Активна</span></div>
+          <div class="list-item"><div><b>Уходовая процедура</b><small>50 минут · 1 800 ₽</small></div><span class="enabled">Активна</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="slide-11">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 11 / 13</span><span class="slide-type">Владелец · Расписание</span></div>
+      <div class="slide-title">Настраивайте рабочее время и доступность</div>
+      <p class="slide-copy">Расписание задаёт, в какие дни и часы клиентам доступны слоты для записи. Это помогает показывать только подходящее время и не согласовывать каждый визит вручную.</p>
+      <div class="visual">
+        <div class="visual-head"><span>ВЕБ-КАБИНЕТ BOOKINGOS</span><span class="pill">Расписание</span></div>
+        <div class="dashboard">
+          <div class="dash-top"><div class="dash-logo"><span>B</span> BOOKINGOS</div><div class="dash-user">График　⌄</div></div>
+          <div class="dash-heading"><b>Рабочее расписание</b><small>Пример настроенного графика</small></div>
+          <div class="week"><div class="on"><small>ПН</small><b>10–19</b></div><div class="on"><small>ВТ</small><b>10–19</b></div><div class="on"><small>СР</small><b>10–19</b></div><div class="on"><small>ЧТ</small><b>10–19</b></div><div class="on"><small>ПТ</small><b>10–19</b></div><div class="on"><small>СБ</small><b>11–17</b></div><div><small>ВС</small><b>—</b></div></div>
+          <div class="hours"><span>Рабочие часы</span><strong style="color:#e2e6ed">10:00 — 19:00</strong></div>
+          <div class="hours"><span>Выходной</span><strong style="color:#e2e6ed">Воскресенье</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="slide-12">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 12 / 13</span><span class="slide-type">Владелец · Настройки</span></div>
+      <div class="slide-title">Персональная ссылка и управление кабинетом</div>
+      <p class="slide-copy">У бизнеса есть своя ссылка для клиентов. Её можно копировать и размещать там, где клиенты обычно ищут информацию о вас. Основные настройки и подключение находятся в кабинете.</p>
+      <div class="visual">
+        <div class="visual-head"><span>ВЕБ-КАБИНЕТ BOOKINGOS</span><span class="pill">Настройки</span></div>
+        <div class="dashboard">
+          <div class="dash-top"><div class="dash-logo"><span>B</span> BOOKINGOS</div><div class="dash-user">Настройки　⌄</div></div>
+          <div class="dash-heading"><b>Ваш бизнес</b><small>Профиль и подключение</small></div>
+          <div class="settings-line"><span>Название компании</span><b>Ваш бизнес</b></div>
+          <div class="settings-line"><span>Telegram</span><b>Подключён</b></div>
+          <div class="link-box"><small>ПЕРСОНАЛЬНАЯ ССЫЛКА ДЛЯ КЛИЕНТОВ</small><b>https://t.me/Zapissss9_bot?start=…</b></div>
+          <div class="mock-cta">Скопировать ссылку</div>
+        </div>
+        <p class="slide-copy" style="margin:10px 1px 0">Новый владелец может начать подключение через Telegram-бота командой <b style="color:#fff">/cabinet</b>.</p>
+      </div>
+    </section>
+
+    <section class="slide" id="slide-13">
+      <div class="slide-top"><span class="slide-count">СЛАЙД 13 / 13</span><span class="slide-type">Итог</span></div>
+      <div class="slide-title">Что BookingOS даёт вашему бизнесу</div>
+      <p class="slide-copy">Клиентам проще записаться, а владельцу или менеджеру — организовать работу с заявками. Вместо разрозненных сообщений и записей в таблицах — единый понятный процесс.</p>
+      <div class="result-grid">
+        <div class="result"><i>✓</i><span><strong>Больше возможностей получать заявки.</strong> Клиент может записаться по ссылке в удобное время.</span></div>
+        <div class="result"><i>✓</i><span><strong>Меньше ручной переписки.</strong> Услуга, дата и время выбираются в форме записи.</span></div>
+        <div class="result"><i>✓</i><span><strong>Меньше потерянных обращений.</strong> Все новые заявки поступают в систему и сопровождаются уведомлением.</span></div>
+        <div class="result"><i>✓</i><span><strong>Порядок в информации.</strong> Записи, контакты клиентов, услуги и график собраны в одном кабинете.</span></div>
+        <div class="result"><i>✓</i><span><strong>Больше времени на бизнес.</strong> Меньше необходимости вести записи вручную.</span></div>
+      </div>
+      <div class="cta">
+        <a class="cta-main" href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">Открыть Telegram-бот BookingOS</a>
+        <a class="cta-alt" href="/dashboard">Перейти на сайт BookingOS</a>
+      </div>
+      <div class="foot">Примеры имён, телефонов, услуг, цен, расписания и статистики на экранах демонстрационные.</div>
     </section>
   </main>
 
-  <div class="sticky-cta">
-    <div class="sticky-inner"><a href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">Подключить свой бизнес в Telegram</a></div>
-  </div>
+  <div class="sticky"><a href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">Подключить свой бизнес через Telegram</a></div>
 </body>
 </html>
