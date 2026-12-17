@@ -33,7 +33,7 @@ PUBLIC_URL = os.getenv("RENDER_EXTERNAL_URL", "https://telegram-business-assista
 WEBAPP_URL = PUBLIC_URL + "/app"
 OWNER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 OWNER_REDEEM_ATTEMPTS: dict[str, list[float]] = {}
-BOT_USERNAME = os.getenv("BOT_USERNAME", "demobot123_bot").strip().lstrip("@")
+BOT_USERNAME = os.getenv("BOT_USERNAME", "Zapissss9_bot").strip().lstrip("@")
 HTTP: httpx.AsyncClient | None = None
 STATIC_DIR = Path(__file__).parent / "static"
 
