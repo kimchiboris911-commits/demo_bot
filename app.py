@@ -154,8 +154,8 @@ def telegram_markup(public_slug: str | None = None) -> dict:
         "inline_keyboard": [
             [{"text": "📅 Записаться онлайн", "style": "primary", "web_app": {"url": app_url}}],
             [
-                {"text": "✂️ Услуги", "callback_data": "services"},
-                {"text": "ℹ️ О бизнесе", "callback_data": "about"},
+                {"text": "✂️ Услуги", "callback_data": "services:" + str(public_slug or "")},
+                {"text": "ℹ️ О бизнесе", "callback_data": "about:" + str(public_slug or "")},
             ],
         ]
     }
@@ -499,9 +499,16 @@ async def telegram_webhook(request: Request):
             return {"ok": True}
 
         try:
-            business = await get_business_for_chat(int(chat_id))
+            callback_action, _, callback_slug = str(data).partition(":")
+            if callback_slug:
+                business = await get_business_by_slug(callback_slug)
+            else:
+                business = await get_business_for_chat(int(chat_id))
+            if not business:
+                await send_plain_message(chat_id, "Не удалось определить компанию для этой кнопки. Откройте персональную ссылку бизнеса.")
+                return {"ok": True}
             business_id = str(business["id"])
-            if data == "services":
+            if callback_action == "services":
                 _, services = await get_business_and_services(business_id)
                 lines = [f"<b>{html.escape(str(business.get('name') or 'Услуги'))}</b>\n"]
                 for service in services:
@@ -513,7 +520,7 @@ async def telegram_webhook(request: Request):
                     "chat_id": int(chat_id), "text": "\n".join(lines),
                     "parse_mode": "HTML", "reply_markup": telegram_markup(str(business.get("public_slug") or "")),
                 })
-            elif data == "about":
+            elif callback_action == "about":
                 text = (
                     f"<b>{html.escape(str(business.get('name') or 'Наш бизнес'))}</b>\n\n"
                     f"{html.escape(str(business.get('welcome_text') or 'Будем рады видеть вас!'))}"
