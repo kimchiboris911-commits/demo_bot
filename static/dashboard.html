@@ -23,35 +23,34 @@
   </style>
 </head>
 <body>
+
   <section id="authView" class="auth-page">
     <div class="auth-art">
       <div class="brand"><div class="brand-mark">B</div>BookingOS</div>
       <div class="art-copy">
         <div class="eyebrow">ПЛАТФОРМА ДЛЯ БИЗНЕСА</div>
-        <h1>Записи, клиенты<br>и управление —<br>в одном месте.</h1>
-        <p>Подключите Telegram-бота, принимайте онлайн-записи и управляйте бизнесом из удобного личного кабинета.</p>
-        <div class="art-kpis"><div><strong>24/7</strong><span>онлайн-запись</span></div><div><strong>1</strong><span>общая панель</span></div><div><strong>0</strong><span>потерянных заявок</span></div></div>
+        <h1>Ваш бизнес.<br>Ваши записи.<br>Всё под контролем.</h1>
+        <p>Подключите личный кабинет прямо через Telegram. Без электронной почты, пароля и отдельной регистрации.</p>
+        <div class="art-kpis"><div><strong>1</strong><span>код подключения</span></div><div><strong>10 мин</strong><span>срок действия</span></div><div><strong>0</strong><span>писем для входа</span></div></div>
       </div>
       <div class="small" style="color:#8193ad">BookingOS · система управления записями</div>
     </div>
     <div class="auth-content">
       <div class="auth-card">
         <div class="brand"><div class="brand-mark">B</div>BookingOS</div>
-        <h2 id="authTitle">С возвращением</h2>
-        <p id="authSubtitle">Войдите, чтобы открыть личный кабинет вашей компании.</p>
-        <div class="switcher"><button id="loginTab" class="active" type="button">Войти</button><button id="registerTab" type="button">Создать аккаунт</button></div>
+        <h2 id="authTitle">Откройте личный кабинет</h2>
+        <p id="authSubtitle">Получите одноразовый код у нашего Telegram-бота и введите его ниже. Кабинет и привязка Telegram создадутся автоматически.</p>
+        <div class="notice">1. Откройте <a href="https://t.me/demobot123_bot" target="_blank" rel="noopener">Telegram-бота</a>.<br>2. Отправьте команду <b>/cabinet</b>.<br>3. Напишите название компании и скопируйте код из ответа бота.</div>
         <div id="authError" class="error hidden"></div>
         <form id="authForm">
-          <div class="field"><label for="authEmail">Электронная почта</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@company.com" required></div>
-          <div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов" required></div>
-          <div class="field hidden" id="registerBusinessField"><label for="registerBusiness">Название бизнеса</label><input id="registerBusiness" type="text" maxlength="120" placeholder="Например, Студия красоты"></div>
-          <button id="authSubmit" class="btn btn-primary" type="submit" style="width:100%;margin-top:7px">Войти в кабинет</button>
+          <div class="field"><label for="authCode">Одноразовый код</label><input id="authCode" type="text" minlength="12" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="Например, 7KDM4QW8P2RX" required style="text-transform:uppercase;letter-spacing:.14em;font-weight:800;text-align:center;font-size:19px"></div>
+          <button id="authSubmit" class="btn btn-primary" type="submit" style="width:100%;margin-top:7px">Создать и открыть кабинет</button>
         </form>
-        <div class="notice">После регистрации на почту может прийти письмо для подтверждения адреса. Перейдите по ссылке из письма, затем войдите в кабинет.</div>
-        <div class="small muted" style="text-align:center">Защищённый вход · ваши данные доступны только участникам компании</div>
+        <div class="small muted" style="text-align:center;margin-top:16px">Код одноразовый, действует 10 минут и привязывает кабинет к Telegram-аккаунту, который его запросил.</div>
       </div>
     </div>
   </section>
+
 
   <section id="setupView" class="auth-page hidden">
     <div class="auth-art"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><div class="art-copy"><div class="eyebrow">ПЕРВЫЙ ШАГ</div><h1>Создайте<br>свой бизнес<br>в BookingOS.</h1><p>Заполните основные данные. Позже вы сможете настроить услуги, расписание и подключить Telegram.</p></div><div class="small" style="color:#8193ad">Ваш бизнес — ваши данные</div></div>
@@ -92,7 +91,7 @@
   const $ = (id) => document.getElementById(id);
   let currentSession = null, currentUser = null, currentBusiness = null, currentMembership = null;
   let memberships = [], businesses = [], bookings = [], services = [], activePage = "overview";
-  let realtimeChannel = null, entering = false, authMode = "login", toastTimer = null;
+  let realtimeChannel = null, entering = false, toastTimer = null;
 
   function esc(value){return String(value == null ? "" : value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
   function showToast(message){$("toast").textContent=message;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),3200);}
@@ -113,7 +112,8 @@
     try{
       currentSession=session;currentUser=session.user;
       $("authView").classList.add("hidden");$("setupView").classList.add("hidden");$("appView").classList.remove("hidden");
-      $("userEmail").textContent=currentUser.email||"Аккаунт";$("userAvatar").textContent=initials(currentUser.email);
+      $("userEmail").textContent="Telegram";
+      $("userAvatar").textContent="T";
       await loadWorkspace();
     }catch(error){showToast(error.message||"Не удалось загрузить кабинет");}
     finally{entering=false;}
@@ -152,6 +152,9 @@
     const saved=localStorage.getItem("bookingos.businessId");
     currentBusiness=businesses.find(b=>b.id===saved)||businesses[0];
     currentMembership=memberships.find(m=>m.business_id===currentBusiness.id)||memberships[0];
+    const telegramLabel=currentMembership&&currentMembership.telegram_username?("@"+currentMembership.telegram_username):"Владелец Telegram";
+    $("userEmail").textContent=telegramLabel;
+    $("userAvatar").textContent=initials(telegramLabel);
     renderBusinessSelect();
     $("topBusinessName").textContent=currentBusiness.name;
     await loadData();
@@ -246,15 +249,13 @@
       '<button class="btn btn-primary" type="submit">Сохранить расписание</button></form></div>';
   }
   function renderSettings(){
-    const telegramLinked=!!(currentMembership&&currentMembership.telegram_user_id);
     const bookingLink="https://t.me/"+BOT_USERNAME+"?start=b_"+currentBusiness.public_slug;
     return '<div class="page-head"><div><div class="eyebrow">ПРОФИЛЬ КОМПАНИИ</div><h2>Настройки</h2><p>Информация о бизнесе, подключение Telegram и ссылка для клиентов.</p></div></div>'+
       '<div class="layout-two"><div class="stack"><div class="card"><div class="card-head"><h3>Информация о бизнесе</h3></div><form id="businessForm"><div class="field"><label for="businessName">Название</label><input id="businessName" maxlength="120" value="'+esc(currentBusiness.name)+'" required></div><div class="field"><label for="businessWelcome">Приветствие в Telegram</label><textarea id="businessWelcome" maxlength="1500">'+esc(currentBusiness.welcome_text||"")+'</textarea></div><button class="btn btn-primary" type="submit">Сохранить изменения</button></form></div>'+
       '<div class="card"><div class="card-head"><h3>Публичная ссылка на запись</h3><span class="pill pill-blue">Для клиентов</span></div><p class="muted small">Отправьте эту ссылку клиентам. Бот автоматически определит ваш бизнес и направит заявку в ваш кабинет.</p><div class="link-row"><code>'+esc(bookingLink)+'</code><button class="btn btn-light" id="copyBookingLink">Копировать</button></div><a class="text-link" style="display:inline-block;margin-top:13px;text-decoration:none" href="'+esc(bookingLink)+'" target="_blank" rel="noopener">Открыть ссылку в Telegram ↗</a></div></div>'+
-      '<div class="stack"><div class="card"><div class="card-head"><h3>Подключение Telegram</h3>'+(telegramLinked?'<span class="pill pill-green">Подключён</span>':'<span class="pill pill-gray">Не подключён</span>')+'</div>'+
-      '<p class="muted small">'+(telegramLinked?'Telegram-профиль @'+esc(currentMembership.telegram_username||"без username")+' подключён к этому бизнесу.':'Подключите Telegram владельца, чтобы получать уведомления о новых заявках.')+'</p>'+
-      '<button class="btn btn-primary" id="generateLinkCode">'+(telegramLinked?'Создать новый код привязки':'Подключить Telegram')+'</button><button class="btn btn-light" id="refreshConnection" style="margin-left:7px">Проверить</button><div id="codeResult"></div>'+
-      '<div class="notice">Нажмите «Подключить Telegram», откройте бота и подтвердите привязку. Код одноразовый и действует 10 минут.</div></div>'+
+      '<div class="stack"><div class="card"><div class="card-head"><h3>Подключение Telegram</h3><span class="pill pill-green">Подключён</span></div>'+
+      '<p class="muted small">Этот кабинет создан через Telegram-бота и привязан к профилю '+esc(currentMembership&&currentMembership.telegram_username?"@"+currentMembership.telegram_username:"владельца")+'. Уведомления о новых заявках приходят в этот же Telegram.</p>'+
+      '<div class="notice">Для подключения дополнительных сотрудников предусмотрим отдельные приглашения. Не передавайте одноразовый код другим людям.</div></div>'+
       '<div class="card"><div class="card-head"><h3>Безопасность</h3><span class="pill pill-green">Защита включена</span></div><div class="small muted">Доступ к заявкам ограничен участниками этой компании. Данные других бизнесов вам недоступны.</div><div style="margin-top:13px" class="small muted">Роль в компании: <b>'+esc(currentMembership.role)+'</b></div></div></div></div>';
   }
   function bindPageEvents(){
@@ -346,41 +347,31 @@
   }
   async function submitAuth(event){
     event.preventDefault();hideBox("authError");
-    const email=$("authEmail").value.trim();const password=$("authPassword").value;
-    const button=$("authSubmit");button.disabled=true;button.textContent="Проверяем…";
+    const code=$("authCode").value.trim().toUpperCase();
+    if(!/^[A-HJ-NP-Z2-9]{12}$/.test(code)){showBox("authError","Введите 12 символов из одноразового кода в Telegram.");return;}
+    const button=$("authSubmit");button.disabled=true;button.textContent="Проверяем код…";
     try{
-      if(authMode==="register"){
-        const name=$("registerBusiness").value.trim();
-        if(name.length<2)throw new Error("Введите название бизнеса.");
-        localStorage.setItem("bookingos.pendingBusinessName",name);
-        const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin}});
-        if(error)throw error;
-        if(data.session){await enterPortal(data.session);}
-        else{showBox("authError","Аккаунт создан. Проверьте почту и подтвердите адрес, затем войдите — мы сохраним название бизнеса для настройки.");}
-      }else{
-        const {data,error}=await supabase.auth.signInWithPassword({email,password});
-        if(error)throw error;
-        await enterPortal(data.session);
-      }
-    }catch(error){showBox("authError",error.message||"Не удалось выполнить вход");}
-    finally{button.disabled=false;button.textContent=authMode==="login"?"Войти в кабинет":"Создать аккаунт";}
-  }
-  function setAuthMode(mode){
-    authMode=mode;const registering=mode==="register";
-    $("loginTab").classList.toggle("active",!registering);$("registerTab").classList.toggle("active",registering);
-    $("authTitle").textContent=registering?"Создайте аккаунт":"С возвращением";
-    $("authSubtitle").textContent=registering?"Зарегистрируйте компанию и получите личный кабинет.":"Войдите, чтобы открыть личный кабинет вашей компании.";
-    $("registerBusinessField").classList.toggle("hidden",!registering);
-    $("authSubmit").textContent=registering?"Создать аккаунт":"Войти в кабинет";
-    $("authPassword").autocomplete=registering?"new-password":"current-password";
-    hideBox("authError");
+      const response=await fetch("/api/owner/redeem",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({code})
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.detail||"Не удалось активировать код.");
+      button.textContent="Создаём кабинет…";
+      const {data,error}=await supabase.auth.signInWithPassword({email:result.email,password:result.password});
+      if(error)throw error;
+      $("authCode").value="";
+      await enterPortal(data.session);
+      showToast("Кабинет «"+(result.business_name||"ваш бизнес")+"» создан");
+    }catch(error){showBox("authError",error.message||"Не удалось открыть кабинет");}
+    finally{button.disabled=false;button.textContent="Создать и открыть кабинет";}
   }
   async function logout(){closeRealtime();await supabase.auth.signOut();localStorage.removeItem("bookingos.businessId");await showAuth();}
   document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>goPage(b.dataset.page)));
   $("businessSelect").addEventListener("change",e=>switchBusiness(e.target.value));
-  $("loginTab").addEventListener("click",()=>setAuthMode("login"));
-  $("registerTab").addEventListener("click",()=>setAuthMode("register"));
   $("authForm").addEventListener("submit",submitAuth);
+  $("authCode").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,"").slice(0,12);});
   $("setupForm").addEventListener("submit",createWorkspaceFromSetup);
   $("setupLogout").addEventListener("click",logout);$("logoutBtn").addEventListener("click",logout);$("topLogout").addEventListener("click",logout);
 
