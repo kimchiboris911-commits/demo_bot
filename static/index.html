@@ -155,6 +155,213 @@
       .top { border-radius:0 0 28px 28px; }
       .wrap { padding-top:21px; }
     }
+  
+    /* BookingOS graphite skin — visual layer only; booking logic and markup stay unchanged. */
+    :root {
+      color-scheme: dark;
+      --navy: #f4f4f5;
+      --blue: #f1f1f2;
+      --blue-dark: #d3d3d7;
+      --bg: #0a0a0c;
+      --muted: #9b9ba2;
+      --line: #2b2c31;
+      --green: #83cda8;
+      --red: #f08a91;
+      --surface: #191a1e;
+      --surface-raised: #202126;
+    }
+    html { background: #0a0a0c; }
+    body {
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(255,255,255,.065), transparent 42%),
+        #0a0a0c !important;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    .top {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      color: #f7f7f8;
+      background:
+        radial-gradient(ellipse at 78% 6%, rgba(255,255,255,.075), transparent 30%),
+        linear-gradient(145deg, #151619 0%, #0c0c0e 72%, #09090b 100%);
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      border-radius: 0 0 28px 28px;
+      box-shadow: 0 18px 42px rgba(0,0,0,.24);
+    }
+    .top::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: 235px;
+      height: 155px;
+      right: -52px;
+      top: 72px;
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 28px;
+      transform: rotate(-13deg);
+      box-shadow: 0 0 0 18px rgba(255,255,255,.012), 0 0 0 42px rgba(255,255,255,.009);
+      pointer-events: none;
+    }
+    .top > * { position: relative; z-index: 1; }
+    .logo {
+      background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.045));
+      border: 1px solid rgba(255,255,255,.15);
+      color: #fff;
+      box-shadow: inset 0 1px rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .brand-name { color: #fafafa; font-weight: 850; letter-spacing: -.025em; }
+    .brand-sub { color: #a4a4aa; }
+    .eyebrow {
+      color: #e5e5e7;
+      background: rgba(255,255,255,.065);
+      border: 1px solid rgba(255,255,255,.13);
+      box-shadow: inset 0 1px rgba(255,255,255,.06);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    h1 { color: #f7f7f8; font-weight: 850; letter-spacing: -.045em; }
+    .sub { color: #a4a4aa; }
+    .progress span { background: #303136; }
+    .progress span.active { background: #f1f1f2; box-shadow: 0 0 12px rgba(255,255,255,.18); }
+    .step-title { color: #f4f4f5; letter-spacing: -.025em; }
+    .step-hint { color: #9b9ba2; }
+    .card, .calendar {
+      background: #191a1e;
+      border: 1px solid #2a2b30;
+      border-radius: 22px;
+      box-shadow: 0 16px 38px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.025);
+    }
+    .service {
+      color: #f1f1f2;
+      background: #1d1e22;
+      border: 1px solid #303137;
+      border-radius: 19px;
+      box-shadow: inset 0 1px rgba(255,255,255,.025);
+    }
+    .service.selected {
+      color: #fff;
+      background: #28292e;
+      border: 2px solid #ededf0;
+    }
+    .service-icon {
+      background: #2b2c31;
+      color: #f4f4f5;
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: 15px;
+    }
+    .service-name { color: #f5f5f6; font-weight: 780; }
+    .service-meta, .date .day, .date .month { color: #96969d; }
+    .check { color: #17181b; background: #45464d; }
+    .selected .check { color: #111214; background: #f5f5f6; }
+    .date {
+      color: #efeff1;
+      background: #1c1d21;
+      border: 1px solid #303137;
+      border-radius: 15px;
+    }
+    .date.selected {
+      color: #111214;
+      background: #f1f1f2;
+      border: 2px solid #f1f1f2;
+    }
+    .date.selected .day, .date.selected .month { color: #5e5e64; }
+    .date.disabled { color: #66676e; background: #141518; }
+    .calendar-head { color: #f2f2f3; }
+    .month-switch {
+      color: #e9e9eb;
+      background: #25262b;
+      border: 1px solid #38393f;
+      border-radius: 13px;
+    }
+    .calendar-weekday { color: #898990; }
+    .calendar-day {
+      color: #e8e8ea;
+      background: #222328;
+      border-color: #2b2c31;
+      border-radius: 13px;
+    }
+    .calendar-day:disabled { color: #55565d; background: #151619; }
+    .calendar-day.selected {
+      color: #111214;
+      background: #f1f1f2;
+      border-color: #f1f1f2;
+      box-shadow: 0 5px 16px rgba(255,255,255,.12);
+    }
+    .calendar-day.today:not(.selected) { color: #fff; border-color: #777880; }
+    .calendar-legend { color: #96969d; }
+    .legend-dot { background: #eeeeef; }
+    .slot {
+      color: #eeeeef;
+      background: #1d1e22;
+      border: 1px solid #34353a;
+      border-radius: 14px;
+    }
+    .slot.selected {
+      color: #111214;
+      background: #f1f1f2;
+      border-color: #f1f1f2;
+    }
+    .slot.booked { color: #66676e; background: #141518; border-color: #25262b; }
+    .field span { color: #b6b6bc; }
+    .field input {
+      color: #f5f5f6;
+      background: #202126;
+      border: 1px solid #36373d;
+      border-radius: 15px;
+      caret-color: #fff;
+    }
+    .field input::placeholder { color: #777880; }
+    .field input:focus {
+      border-color: #888990;
+      box-shadow: 0 0 0 3px rgba(255,255,255,.08);
+    }
+    .summary {
+      color: #ededee;
+      background: #202126;
+      border: 1px solid #33343a;
+      border-radius: 17px;
+    }
+    .summary-row span:first-child { color: #9b9ba2; }
+    .btn { border-radius: 999px; font-weight: 800; }
+    .btn-primary {
+      color: #111214;
+      background: #f1f1f2;
+      box-shadow: 0 8px 22px rgba(255,255,255,.11);
+    }
+    .btn-primary:active { color: #111214; background: #d8d8dc; }
+    .btn-secondary {
+      color: #ededee;
+      background: #27282d;
+      border: 1px solid #3b3c42;
+    }
+    .notice, .footer { color: #85858d; }
+    .error {
+      color: #ffb6bb;
+      background: #291a1d;
+      border: 1px solid #4a282e;
+    }
+    .success { color: #f2f2f3; }
+    .success-icon {
+      color: #9de0bb;
+      background: #1e3429;
+      border: 1px solid #315d43;
+    }
+    .success p { color: #a0a0a7; }
+    .booking-number {
+      color: #f0f0f1;
+      background: #292a30;
+      border: 1px solid #3b3c42;
+    }
+    .loading { color: #a2a2a9; }
+    .spinner { border-color: #37383e; border-top-color: #f1f1f2; }
+    @media (min-width:560px) {
+      body { background: #0a0a0c !important; }
+    }
+
   </style>
 </head>
 <body>
