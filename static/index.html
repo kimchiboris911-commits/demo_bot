@@ -90,6 +90,20 @@
     .date .month { font-size:11px; color:var(--muted); margin-top:1px; }
     .date.selected { border:2px solid var(--blue); background:#f3f9ff; padding:9px 3px; }
     .date.disabled { opacity:.38; cursor:not-allowed; }
+    .calendar { background:#fff; border:1px solid #e6ecf2; border-radius:18px; padding:14px; box-shadow:0 5px 16px #30445a0a; }
+    .calendar-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:13px; }
+    .month-label { font-size:15px; font-weight:800; text-transform:capitalize; }
+    .month-switch { width:36px; height:36px; border:1px solid var(--line); border-radius:11px; background:#f7fafc; color:var(--navy); font-size:21px; line-height:1; cursor:pointer; }
+    .month-switch:disabled { opacity:.25; cursor:not-allowed; }
+    .calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+    .calendar-weekday { text-align:center; color:var(--muted); font-size:10px; font-weight:700; padding:3px 0 7px; text-transform:uppercase; }
+    .calendar-day { min-width:0; aspect-ratio:1/1; border:1px solid transparent; border-radius:11px; background:#f4f7fa; color:var(--navy); font-size:13px; font-weight:700; cursor:pointer; }
+    .calendar-day:disabled { background:#fafbfd; color:#c2cbd4; cursor:not-allowed; }
+    .calendar-day.selected { background:var(--blue); border-color:var(--blue); color:white; box-shadow:0 4px 10px #3185ce35; }
+    .calendar-day.today:not(.selected) { border-color:#8bbce7; color:var(--blue-dark); }
+    .calendar-day.empty { background:transparent; border:0; cursor:default; }
+    .calendar-legend { display:flex; gap:13px; align-items:center; margin-top:12px; color:var(--muted); font-size:11px; }
+    .legend-dot { width:8px; height:8px; display:inline-block; border-radius:50%; background:var(--blue); margin-right:5px; }
     .slot-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
     .slot {
       padding:13px 5px; border:1px solid var(--line); border-radius:12px;
@@ -174,7 +188,7 @@
   var state = {
     step: 1, meta: null, service: null, date: null, time: null,
     customerName: user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "",
-    phone: "", dates: [], slots: [], booked: [], booking: null, loading: false
+    phone: "", dates: [], months: [], calendarMonth: null, slots: [], booked: [], booking: null, loading: false
   };
   var content = document.getElementById("content");
   var errorBox = document.getElementById("errorBox");
@@ -220,15 +234,22 @@
     var business = state.meta.business;
     var start = dateFromISO(business.today);
     state.dates = [];
+    state.months = [];
     for (var i = 0; i <= business.days_ahead; i++) {
       var d = new Date(start.getTime());
       d.setUTCDate(d.getUTCDate() + i);
       var day = d.getUTCDay();
       if ((business.open_days || [0,1,2,3,4,5,6]).indexOf(day) !== -1) {
-        state.dates.push(isoFromDate(d));
+        var iso = isoFromDate(d);
+        state.dates.push(iso);
+        var monthKey = iso.slice(0, 7);
+        if (state.months.indexOf(monthKey) === -1) state.months.push(monthKey);
       }
     }
-    if (state.dates.length) state.date = state.dates[0];
+    if (state.dates.length) {
+      state.date = state.dates[0];
+      state.calendarMonth = state.dates[0].slice(0, 7);
+    }
   }
   function renderProgress() {
     var progress = document.getElementById("progress");
@@ -282,18 +303,56 @@
     document.getElementById("next").addEventListener("click", function () { if (state.service) { state.step=2; render(); } });
   }
   function renderDates() {
-    var tiles = state.dates.map(function (iso) {
-      var d = dateFromISO(iso);
-      var selected = state.date === iso;
-      var weekday = d.toLocaleDateString("ru-RU", {weekday:"short", timeZone:"UTC"});
-      return '<button class="date '+(selected?'selected':'')+'" data-date="'+iso+'">' +
-        '<div class="day">'+escapeHtml(weekday)+'</div><div class="number">'+d.getUTCDate()+'</div>' +
-        '<div class="month">'+escapeHtml(d.toLocaleDateString("ru-RU",{month:"short",timeZone:"UTC"}))+'</div></button>';
+    var monthIndex = state.months.indexOf(state.calendarMonth);
+    if (monthIndex < 0) monthIndex = 0;
+    state.calendarMonth = state.months[monthIndex];
+    var parts = state.calendarMonth.split("-");
+    var year = Number(parts[0]);
+    var month = Number(parts[1]) - 1;
+    var firstDay = new Date(Date.UTC(year, month, 1));
+    var daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    var leading = (firstDay.getUTCDay() + 6) % 7;
+    var cells = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(function (day) {
+      return '<div class="calendar-weekday">'+day+'</div>';
     }).join("");
+    for (var blank = 0; blank < leading; blank++) cells += '<div class="calendar-day empty"></div>';
+    for (var dayNumber = 1; dayNumber <= daysInMonth; dayNumber++) {
+      var d = new Date(Date.UTC(year, month, dayNumber));
+      var iso = isoFromDate(d);
+      var available = state.dates.indexOf(iso) !== -1;
+      var selected = state.date === iso;
+      var today = state.meta.business.today === iso;
+      cells += '<button class="calendar-day '+(selected?'selected ':'')+(today?'today':'')+'" data-date="'+iso+'" '+(available?'':'disabled')+' aria-label="'+escapeHtml(formatDate(iso))+'">'+dayNumber+'</button>';
+    }
+    var trailing = (7 - ((leading + daysInMonth) % 7)) % 7;
+    for (var blankEnd = 0; blankEnd < trailing; blankEnd++) cells += '<div class="calendar-day empty"></div>';
+    var monthLabel = firstDay.toLocaleDateString("ru-RU", {month:"long", year:"numeric", timeZone:"UTC"});
     content.innerHTML = '<h2 class="step-title">Выберите дату</h2>' +
-      '<p class="step-hint">Услуга: <b>'+escapeHtml(state.service.name)+'</b></p>' +
-      '<div class="date-grid">'+tiles+'</div>' +
-      '<div class="actions"><button class="btn btn-secondary" id="back">Назад</button><button class="btn btn-primary" id="next">Выбрать время →</button></div>';
+      '<p class="step-hint">Услуга: <b>'+escapeHtml(state.service.name)+'</b>. Доступны даты в пределах ближайших '+state.meta.business.days_ahead+' дней.</p>' +
+      '<div class="calendar">' +
+        '<div class="calendar-head">' +
+          '<button class="month-switch" id="prevMonth" aria-label="Предыдущий месяц" '+(monthIndex===0?'disabled':'')+'>‹</button>' +
+          '<div class="month-label">'+escapeHtml(monthLabel)+'</div>' +
+          '<button class="month-switch" id="nextMonth" aria-label="Следующий месяц" '+(monthIndex===state.months.length-1?'disabled':'')+'>›</button>' +
+        '</div>' +
+        '<div class="calendar-grid">'+cells+'</div>' +
+        '<div class="calendar-legend"><span><i class="legend-dot"></i>Доступные даты</span><span>Серые — недоступны</span></div>' +
+      '</div>' +
+      '<div class="actions"><button class="btn btn-secondary" id="back">Назад</button><button class="btn btn-primary" id="next" '+(!state.date?'disabled':'')+'>Выбрать время →</button></div>';
+    document.getElementById("prevMonth").addEventListener("click", function () {
+      if (monthIndex > 0) {
+        state.calendarMonth = state.months[monthIndex - 1];
+        state.date = state.dates.find(function (iso) { return iso.slice(0,7) === state.calendarMonth; });
+        render();
+      }
+    });
+    document.getElementById("nextMonth").addEventListener("click", function () {
+      if (monthIndex < state.months.length - 1) {
+        state.calendarMonth = state.months[monthIndex + 1];
+        state.date = state.dates.find(function (iso) { return iso.slice(0,7) === state.calendarMonth; });
+        render();
+      }
+    });
     Array.prototype.forEach.call(document.querySelectorAll("[data-date]"), function (button) {
       button.addEventListener("click", function () {
         state.date = button.getAttribute("data-date");
@@ -302,6 +361,7 @@
     });
     document.getElementById("back").addEventListener("click", function(){state.step=1;render();});
     document.getElementById("next").addEventListener("click", async function(){
+      if (!state.date) return;
       state.step=3;
       content.innerHTML='<div class="loading"><div class="spinner"></div>Проверяем свободное время…</div>';
       try {
