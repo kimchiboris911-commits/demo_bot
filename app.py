@@ -7,7 +7,7 @@ import logging
 from datetime import date, datetime, time, timedelta, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, quote
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
@@ -18,7 +18,7 @@ logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
     format="%(asctime)s | %(levelname)s | %(message)s",
 )
-logger = logging.getLogger("booking-bot")
+logger = logging.getLogger("booking-platform")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 
@@ -29,6 +29,7 @@ BOOKING_API_KEY = os.getenv("BOOKING_API_KEY", "").strip()
 WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
 PUBLIC_URL = os.getenv("RENDER_EXTERNAL_URL", "https://telegram-business-assistant.onrender.com").rstrip("/")
 WEBAPP_URL = PUBLIC_URL + "/app"
+BOT_USERNAME = os.getenv("BOT_USERNAME", "demobot123_bot").strip().lstrip("@")
 HTTP: httpx.AsyncClient | None = None
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -61,7 +62,7 @@ async def telegram_call(method: str, payload: dict) -> dict:
     except ValueError:
         raise ApiError("Telegram returned an invalid response", 502)
     if response.is_error or not result.get("ok"):
-        logger.error("Telegram API %s failed: HTTP %s", method, response.status_code)
+        logger.error("Telegram API %s failed with HTTP %s", method, response.status_code)
         raise ApiError(f"Telegram API error: {method}", 502)
     return result.get("result", {})
 
@@ -115,48 +116,121 @@ def validate_init_data(raw: str) -> dict:
     return user
 
 
-async def get_business_and_services():
-    business = await booking_api({"action": "get_business", "business_id": BUSINESS_ID})
+async def get_business_by_id(business_id: str):
+    return await booking_api({"action": "get_business", "business_id": business_id})
+
+
+async def get_business_by_slug(public_slug: str):
+    return await booking_api({"action": "get_business_by_slug", "public_slug": public_slug})
+
+
+async def get_business_and_services(business_id: str):
+    business = await get_business_by_id(business_id)
     if not business:
-        raise ApiError("Business configuration was not found", 503)
-    services = await booking_api({"action": "services", "business_id": BUSINESS_ID})
+        raise ApiError("Business configuration was not found", 404)
+    services = await booking_api({"action": "services", "business_id": business_id})
     return business, services or []
 
 
-def telegram_markup() -> dict:
+async def get_business_for_chat(chat_id: int):
+    context = await booking_api({"action": "get_chat_context", "chat_id": int(chat_id)})
+    business_id = context.get("business_id") if isinstance(context, dict) else None
+    if business_id:
+        business = await get_business_by_id(str(business_id))
+        if business:
+            return business
+    return await get_business_by_id(BUSINESS_ID)
+
+
+def telegram_markup(public_slug: str | None = None) -> dict:
+    app_url = WEBAPP_URL
+    if public_slug:
+        app_url += "?business=" + quote(public_slug, safe="")
     return {
         "inline_keyboard": [
-            [{"text": "📅 Записаться онлайн", "style": "primary", "web_app": {"url": WEBAPP_URL}}],
+            [{"text": "📅 Записаться онлайн", "style": "primary", "web_app": {"url": app_url}}],
             [
                 {"text": "✂️ Услуги", "callback_data": "services"},
-                {"text": "ℹ️ О студии", "callback_data": "about"},
+                {"text": "ℹ️ О бизнесе", "callback_data": "about"},
             ],
         ]
     }
 
 
-async def send_start_message(chat_id: int, first_name: str | None = None):
+async def send_plain_message(chat_id: int, text: str):
+    await telegram_call("sendMessage", {"chat_id": int(chat_id), "text": text})
+
+
+async def connect_telegram(chat_id: int, telegram_user_id: int, username: str | None, code: str):
+    if not code or len(code) > 40:
+        await send_plain_message(chat_id, "Код подключения выглядит некорректно. Создайте новый код в личном кабинете.")
+        return
     try:
-        business, _ = await get_business_and_services()
-        name = business.get("name") or os.getenv("BUSINESS_NAME", "Наша студия")
-        welcome = business.get("welcome_text") or "Выберите услугу, дату и удобное время — мы бережно сохраним вашу запись."
+        result = await booking_api({
+            "action": "connect_telegram",
+            "code": code,
+            "telegram_user_id": int(telegram_user_id),
+            "telegram_username": username,
+        })
+        row = result[0] if isinstance(result, list) and result else result
+        if not isinstance(row, dict) or not row.get("business_id"):
+            raise ApiError("Invalid link response")
+        business_id = str(row["business_id"])
+        await booking_api({
+            "action": "set_chat_context",
+            "business_id": business_id,
+            "chat_id": int(chat_id),
+        })
+        business_name = html.escape(str(row.get("business_name") or "вашей компании"))
+        await telegram_call("sendMessage", {
+            "chat_id": int(chat_id),
+            "text": (
+                "✅ <b>Telegram успешно подключён!</b>\n\n"
+                f"Аккаунт связан с бизнесом <b>{business_name}</b>. "
+                "Теперь уведомления о новых заявках будут приходить сюда."
+            ),
+            "parse_mode": "HTML",
+            "reply_markup": telegram_markup(),
+        })
     except Exception:
-        name = os.getenv("BUSINESS_NAME", "Наша студия")
-        welcome = "Выберите услугу, дату и удобное время — мы бережно сохраним вашу запись."
+        logger.warning("Telegram account linking failed")
+        await send_plain_message(chat_id, "Не удалось подключить Telegram. Проверьте срок действия кода или создайте новый в личном кабинете.")
+
+
+async def send_start_message(chat_id: int, first_name: str | None = None, business: dict | None = None):
+    if business is None:
+        business = await get_business_for_chat(chat_id)
+    if not business:
+        await send_plain_message(chat_id, "Не удалось найти компанию. Откройте персональную ссылку для записи, которую вам прислал бизнес.")
+        return
+
+    business_id = str(business["id"])
+    public_slug = str(business.get("public_slug") or "")
+    try:
+        await booking_api({
+            "action": "set_chat_context",
+            "business_id": business_id,
+            "chat_id": int(chat_id),
+        })
+    except Exception:
+        logger.exception("Could not save Telegram chat context for business=%s", business_id)
+
+    name = str(business.get("name") or "Наш бизнес")
+    welcome = str(business.get("welcome_text") or "Выберите услугу, дату и удобное время — мы бережно сохраним вашу запись.")
     greeting = f"Здравствуйте, {html.escape(first_name)}! 👋\n\n" if first_name else "Здравствуйте! 👋\n\n"
-    text = (
+    message = (
         f"<b>{html.escape(name)}</b>\n"
         f"{greeting}"
         f"{html.escape(welcome)}\n\n"
-        "Нажмите кнопку ниже, чтобы открыть красивую форму записи."
+        "Нажмите кнопку ниже, чтобы открыть форму записи."
     )
     await telegram_call(
         "sendMessage",
         {
-            "chat_id": chat_id,
-            "text": text,
+            "chat_id": int(chat_id),
+            "text": message,
             "parse_mode": "HTML",
-            "reply_markup": telegram_markup(),
+            "reply_markup": telegram_markup(public_slug),
         },
     )
 
@@ -185,9 +259,9 @@ async def lifespan(app: FastAPI):
                     }
                 },
             )
-            logger.info("Telegram webhook registered; Mini App URL is configured")
-        except Exception as exc:
-            logger.exception("Telegram setup failed: %s", exc)
+            logger.info("Telegram webhook registered; multi-business routing enabled")
+        except Exception:
+            logger.exception("Telegram setup failed")
     else:
         logger.error("BOT_TOKEN is missing; Telegram integration is disabled")
     yield
@@ -195,17 +269,29 @@ async def lifespan(app: FastAPI):
     HTTP = None
 
 
-app = FastAPI(title="Booking Telegram Bot", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="BookingOS Multi-Business Platform", version="2.0.0")
+
+
+@app.on_event("startup")
+async def startup_notice():
+    # HTTP client and webhook are initialized by lifespan below.
+    return None
 
 
 @app.api_route("/", methods=["GET", "HEAD"])
 async def root():
-    return JSONResponse({
-        "service": "booking-telegram-bot",
-        "status": "ok",
-        "mini_app": "/app",
-        "health": "/healthz",
-    })
+    file_path = STATIC_DIR / "dashboard.html"
+    if not file_path.exists():
+        return JSONResponse({"service": "booking-platform", "status": "ok", "dashboard": "not_deployed"})
+    return FileResponse(file_path, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+@app.api_route("/dashboard", methods=["GET", "HEAD"])
+async def dashboard():
+    file_path = STATIC_DIR / "dashboard.html"
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Dashboard is not deployed")
+    return FileResponse(file_path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
 @app.api_route("/healthz", methods=["GET", "HEAD"])
@@ -214,6 +300,7 @@ async def health():
         "status": "ok",
         "telegram_configured": bool(BOT_TOKEN),
         "booking_api_configured": bool(BOOKING_API_URL and BOOKING_API_KEY),
+        "multi_business": True,
     }
 
 
@@ -238,53 +325,93 @@ async def telegram_webhook(request: Request):
 
     message = update.get("message") or {}
     if message:
-        chat_id = (message.get("chat") or {}).get("id")
+        chat = message.get("chat") or {}
+        chat_id = chat.get("id")
+        sender = message.get("from") or {}
+        telegram_user_id = sender.get("id")
+        username = sender.get("username")
+        first_name = sender.get("first_name")
         text = (message.get("text") or "").strip()
-        first_name = (message.get("from") or {}).get("first_name")
-        if chat_id and (text.startswith("/start") or text.startswith("/help")):
-            await send_start_message(chat_id, first_name)
-        elif chat_id and text:
+
+        if not chat_id or not text:
+            return {"ok": True}
+
+        parts = text.split(maxsplit=1)
+        command = parts[0].split("@", 1)[0].lower()
+        payload = parts[1].strip() if len(parts) > 1 else ""
+
+        if command in ("/connect",):
+            if chat.get("type") != "private" or not telegram_user_id:
+                await send_plain_message(chat_id, "Для защиты аккаунта подключайте Telegram только в личном чате с ботом.")
+            elif not payload:
+                await send_plain_message(chat_id, "Формат команды: /connect ВАШ_КОД. Код можно создать в личном кабинете сайта.")
+            else:
+                await connect_telegram(chat_id, int(telegram_user_id), username, payload.split()[0])
+            return {"ok": True}
+
+        if command == "/start" and payload.startswith("c_"):
+            if chat.get("type") != "private" or not telegram_user_id:
+                await send_plain_message(chat_id, "Откройте ссылку подключения в личном чате с ботом.")
+            else:
+                await connect_telegram(chat_id, int(telegram_user_id), username, payload[2:])
+            return {"ok": True}
+
+        if command in ("/start", "/help"):
+            business = None
+            if command == "/start" and payload.startswith("b_"):
+                slug = payload[2:]
+                business = await get_business_by_slug(slug)
+                if not business:
+                    await send_plain_message(chat_id, "Ссылка на запись недействительна. Попросите у компании актуальную ссылку.")
+                    return {"ok": True}
+            elif command == "/start" and payload:
+                business = await get_business_by_slug(payload)
+            await send_start_message(chat_id, first_name, business)
+        else:
             await send_start_message(chat_id, first_name)
         return {"ok": True}
 
     callback = update.get("callback_query") or {}
     if callback:
         data = callback.get("data", "")
-        chat_id = ((callback.get("message") or {}).get("chat") or {}).get("id")
+        message_data = callback.get("message") or {}
+        chat_id = ((message_data.get("chat") or {}).get("id"))
         callback_id = callback.get("id")
         if callback_id:
             try:
                 await telegram_call("answerCallbackQuery", {"callback_query_id": callback_id})
             except Exception:
                 logger.warning("Could not acknowledge callback query")
-        if chat_id and data == "services":
-            try:
-                _, services = await get_business_and_services()
-                lines = ["<b>Наши услуги</b>\n"]
+        if not chat_id:
+            return {"ok": True}
+
+        try:
+            business = await get_business_for_chat(int(chat_id))
+            business_id = str(business["id"])
+            if data == "services":
+                _, services = await get_business_and_services(business_id)
+                lines = [f"<b>{html.escape(str(business.get('name') or 'Услуги'))}</b>\n"]
                 for service in services:
                     duration = service.get("duration_minutes")
                     suffix = f" · {int(duration)} мин." if duration else ""
                     lines.append(f"• {html.escape(str(service.get('name', 'Услуга')))}{suffix}")
                 lines.append("\nНажмите «Записаться онлайн», чтобы выбрать удобное время.")
-                await telegram_call(
-                    "sendMessage",
-                    {"chat_id": chat_id, "text": "\n".join(lines), "parse_mode": "HTML", "reply_markup": telegram_markup()},
-                )
-            except Exception:
-                await telegram_call("sendMessage", {"chat_id": chat_id, "text": "Сейчас не удалось загрузить список услуг. Попробуйте ещё раз."})
-        elif chat_id and data == "about":
-            try:
-                business = await booking_api({"action": "get_business", "business_id": BUSINESS_ID})
+                await telegram_call("sendMessage", {
+                    "chat_id": int(chat_id), "text": "\n".join(lines),
+                    "parse_mode": "HTML", "reply_markup": telegram_markup(str(business.get("public_slug") or "")),
+                })
+            elif data == "about":
                 text = (
-                    f"<b>{html.escape(str(business.get('name') or 'Наша студия'))}</b>\n\n"
+                    f"<b>{html.escape(str(business.get('name') or 'Наш бизнес'))}</b>\n\n"
                     f"{html.escape(str(business.get('welcome_text') or 'Будем рады видеть вас!'))}"
                 )
-            except Exception:
-                text = "Будем рады видеть вас! Нажмите «Записаться онлайн», чтобы выбрать время."
-            await telegram_call(
-                "sendMessage",
-                {"chat_id": chat_id, "text": text, "parse_mode": "HTML", "reply_markup": telegram_markup()},
-            )
+                await telegram_call("sendMessage", {
+                    "chat_id": int(chat_id), "text": text, "parse_mode": "HTML",
+                    "reply_markup": telegram_markup(str(business.get("public_slug") or "")),
+                })
+        except Exception:
+            logger.exception("Could not process Telegram callback")
+            await send_plain_message(chat_id, "Не удалось загрузить информацию. Попробуйте открыть меню ещё раз.")
         return {"ok": True}
 
     return {"ok": True}
@@ -295,19 +422,43 @@ def require_webapp_user(request: Request) -> dict:
     return validate_init_data(raw)
 
 
+async def resolve_webapp_business(request: Request, user: dict, requested_slug: str | None = None):
+    slug = (
+        requested_slug
+        or request.query_params.get("business")
+        or request.headers.get("X-Business-Slug")
+    )
+    if slug:
+        business = await get_business_by_slug(str(slug).strip())
+    else:
+        business = None
+        context = await booking_api({"action": "get_chat_context", "chat_id": int(user["id"])})
+        if isinstance(context, dict) and context.get("business_id"):
+            business = await get_business_by_id(str(context["business_id"]))
+        if business is None:
+            business = await get_business_by_id(BUSINESS_ID)
+    if not business:
+        raise HTTPException(status_code=404, detail="Не удалось найти бизнес. Откройте персональную ссылку компании.")
+    return business
+
+
 @app.get("/api/meta")
 async def api_meta(request: Request):
-    require_webapp_user(request)
-    business, services = await get_business_and_services()
+    user = require_webapp_user(request)
+    business = await resolve_webapp_business(request, user)
+    _, services = await get_business_and_services(str(business["id"]))
+    tz = get_timezone(business.get("timezone"))
     return {
         "business": {
-            "name": business.get("name") or "Наша студия",
+            "id": business.get("id"),
+            "public_slug": business.get("public_slug"),
+            "name": business.get("name") or "Наш бизнес",
             "welcome_text": business.get("welcome_text") or "",
             "timezone": business.get("timezone") or "Europe/Berlin",
             "open_days": business.get("open_days") or [0, 1, 2, 3, 4, 5, 6],
             "time_slots": business.get("time_slots") or [],
             "days_ahead": int(business.get("days_ahead") or 14),
-            "today": datetime.now(get_timezone(business.get("timezone"))).date().isoformat(),
+            "today": datetime.now(tz).date().isoformat(),
         },
         "services": services,
     }
@@ -315,14 +466,12 @@ async def api_meta(request: Request):
 
 @app.get("/api/availability")
 async def api_availability(request: Request, booking_date: str):
-    require_webapp_user(request)
+    user = require_webapp_user(request)
+    business = await resolve_webapp_business(request, user)
     try:
         selected_date = date.fromisoformat(booking_date)
     except ValueError:
         raise HTTPException(status_code=400, detail="Некорректная дата.")
-    business = await booking_api({"action": "get_business", "business_id": BUSINESS_ID})
-    if not business:
-        raise HTTPException(status_code=404, detail="Бизнес не найден.")
     tz = get_timezone(business.get("timezone"))
     today = datetime.now(tz).date()
     max_date = today + timedelta(days=int(business.get("days_ahead") or 14))
@@ -333,7 +482,7 @@ async def api_availability(request: Request, booking_date: str):
         return {"times": [], "booked": [], "closed": True}
     booked = await booking_api({
         "action": "booked_times",
-        "business_id": BUSINESS_ID,
+        "business_id": str(business["id"]),
         "booking_date": selected_date.isoformat(),
     })
     return {
@@ -351,6 +500,7 @@ async def api_book(request: Request):
     except ValueError:
         raise HTTPException(status_code=400, detail="Некорректные данные формы.")
 
+    business = await resolve_webapp_business(request, user, body.get("business_slug"))
     customer_name = str(body.get("customer_name", "")).strip()
     customer_phone = str(body.get("customer_phone", "")).strip()
     service_id = body.get("service_id")
@@ -368,7 +518,8 @@ async def api_book(request: Request):
     except (ValueError, TypeError):
         raise HTTPException(status_code=400, detail="Проверьте выбранные дату и время.")
 
-    business, services = await get_business_and_services()
+    business_id = str(business["id"])
+    _, services = await get_business_and_services(business_id)
     service = next((item for item in services if int(item["id"]) == service_id), None)
     if not service:
         raise HTTPException(status_code=400, detail="Выбранная услуга больше недоступна.")
@@ -380,7 +531,7 @@ async def api_book(request: Request):
         raise HTTPException(status_code=400, detail="Выбранная дата недоступна.")
     open_days = business.get("open_days") or [0, 1, 2, 3, 4, 5, 6]
     if (selected_date.weekday() + 1) % 7 not in open_days:
-        raise HTTPException(status_code=400, detail="В этот день студия не работает.")
+        raise HTTPException(status_code=400, detail="В этот день бизнес не работает.")
     slots = [str(value)[:5] for value in (business.get("time_slots") or [])]
     if selected_time.strftime("%H:%M") not in slots:
         raise HTTPException(status_code=400, detail="Это время недоступно.")
@@ -391,14 +542,14 @@ async def api_book(request: Request):
     username = user.get("username")
     await booking_api({
         "action": "save_session",
-        "business_id": BUSINESS_ID,
+        "business_id": business_id,
         "chat_id": chat_id,
         "service_id": service_id,
         "service_name": str(service.get("name", "")),
     })
     created = await booking_api({
         "action": "create_booking",
-        "business_id": BUSINESS_ID,
+        "business_id": business_id,
         "chat_id": chat_id,
         "customer_name": customer_name,
         "customer_phone": customer_phone,
@@ -409,10 +560,9 @@ async def api_book(request: Request):
 
     booking_id = created.get("booking_id") if isinstance(created, dict) else None
     service_name = str(service.get("name", "Услуга"))
-    business_name = str(business.get("name") or "Студия")
+    business_name = str(business.get("name") or "Компания")
     date_label = selected_date.strftime("%d.%m.%Y")
     time_label = selected_time.strftime("%H:%M")
-    owner_chat_id = business.get("owner_chat_id")
     owner_text = (
         "🆕 <b>Новая запись</b>\n\n"
         f"Номер: <b>#{html.escape(str(booking_id or '—'))}</b>\n"
@@ -423,14 +573,21 @@ async def api_book(request: Request):
         f"Время: {time_label}\n"
         f"Telegram: {('@' + html.escape(username)) if username else 'без username'}"
     )
-    if owner_chat_id:
+    try:
+        recipients = await booking_api({"action": "notification_chat_ids", "business_id": business_id})
+        recipients = list(recipients or [])
+    except Exception:
+        logger.exception("Could not load Telegram recipients for business=%s", business_id)
+        recipients = []
+    if business.get("owner_chat_id"):
+        recipients.append(int(business["owner_chat_id"]))
+    for recipient in sorted(set(int(value) for value in recipients if value)):
         try:
-            await telegram_call(
-                "sendMessage",
-                {"chat_id": int(owner_chat_id), "text": owner_text, "parse_mode": "HTML"},
-            )
+            await telegram_call("sendMessage", {
+                "chat_id": recipient, "text": owner_text, "parse_mode": "HTML",
+            })
         except Exception:
-            logger.exception("Booking saved but owner notification failed; booking_id=%s", booking_id)
+            logger.warning("Could not notify business owner; booking_id=%s", booking_id)
 
     try:
         await telegram_call(
@@ -439,7 +596,7 @@ async def api_book(request: Request):
                 "chat_id": chat_id,
                 "text": (
                     "✅ <b>Вы записаны!</b>\n\n"
-                    f"Студия: {html.escape(business_name)}\n"
+                    f"Компания: {html.escape(business_name)}\n"
                     f"Услуга: {html.escape(service_name)}\n"
                     f"Дата: {date_label}\n"
                     f"Время: {time_label}\n"
@@ -451,7 +608,7 @@ async def api_book(request: Request):
     except Exception:
         logger.warning("Booking saved; could not send confirmation to customer")
 
-    logger.info("Booking created: id=%s business=%s date=%s time=%s", booking_id, BUSINESS_ID, booking_date, booking_time)
+    logger.info("Booking created: id=%s business=%s date=%s time=%s", booking_id, business_id, booking_date, booking_time)
     return {
         "ok": True,
         "booking_id": booking_id,
