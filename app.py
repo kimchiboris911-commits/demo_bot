@@ -305,6 +305,7 @@ async def api_meta(request: Request):
             "open_days": business.get("open_days") or [0, 1, 2, 3, 4, 5, 6],
             "time_slots": business.get("time_slots") or [],
             "days_ahead": int(business.get("days_ahead") or 14),
+            "today": datetime.now(get_timezone(business.get("timezone"))).date().isoformat(),
         },
         "services": services,
     }
