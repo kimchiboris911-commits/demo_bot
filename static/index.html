@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#202D42">
+  <title>Запись онлайн · BookingOS</title>
+  <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #202D42;
+      --blue: #3185CE;
+      --blue-dark: #226DB2;
+      --bg: #E9F0F6;
+      --muted: #718096;
+      --line: #E4EAF1;
+      --green: #15945B;
+      --red: #CF4E52;
+      --tg-safe-top: env(safe-area-inset-top, 0px);
+      --tg-safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--navy);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      min-height: 100vh;
+      padding-bottom: calc(20px + var(--tg-safe-bottom));
+    }
+    .top {
+      background: var(--navy);
+      color: white;
+      padding: calc(18px + var(--tg-safe-top)) 20px 24px;
+      border-radius: 0 0 24px 24px;
+    }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 15px;
+      display:grid; place-items:center; background:var(--blue);
+      font-size: 22px; box-shadow:0 6px 16px #0e1c2d55;
+    }
+    .brand-name { font-weight:800; letter-spacing:.4px; font-size:16px; }
+    .brand-sub { color:#b8c8d9; font-size:12px; margin-top:3px; }
+    .hero { margin-top:23px; }
+    .eyebrow {
+      display:inline-flex; align-items:center; gap:6px; border-radius:999px;
+      background:#ffffff18; color:#dcecff; padding:6px 10px; font-size:11px;
+      letter-spacing:.4px; text-transform:uppercase;
+    }
+    h1 { margin:12px 0 7px; font-size:25px; line-height:1.15; }
+    .sub { margin:0; color:#c2cfdd; font-size:13px; line-height:1.5; max-width:330px; }
+    .wrap { max-width:560px; margin:0 auto; padding:17px 15px 24px; }
+    .progress { display:flex; gap:6px; margin:2px 2px 18px; }
+    .progress span { height:4px; border-radius:9px; flex:1; background:#d5dfe8; }
+    .progress span.active { background:var(--blue); }
+    .step-title { font-size:18px; font-weight:800; margin:0 0 5px; }
+    .step-hint { color:var(--muted); font-size:13px; margin:0 0 16px; line-height:1.45; }
+    .card {
+      background:#fff; border:1px solid #e6ecf2; border-radius:18px;
+      padding:15px; box-shadow:0 5px 16px #30445a0a;
+    }
+    .service {
+      width:100%; text-align:left; border:1px solid var(--line); background:white;
+      border-radius:16px; padding:15px; margin:0 0 10px; color:var(--navy);
+      display:flex; align-items:center; gap:12px; cursor:pointer; transition:.15s;
+    }
+    .service:active, .date:active, .slot:active { transform:scale(.985); }
+    .service.selected { border:2px solid var(--blue); background:#f3f9ff; padding:14px; }
+    .service-icon {
+      flex:0 0 44px; height:44px; display:grid; place-items:center; border-radius:14px;
+      background:#e9f3fc; font-size:21px;
+    }
+    .service-info { flex:1; min-width:0; }
+    .service-name { font-size:14px; font-weight:750; }
+    .service-meta { margin-top:5px; font-size:12px; color:var(--muted); }
+    .check {
+      width:22px; height:22px; display:grid; place-items:center; border-radius:50%;
+      color:white; background:#dce5ed; font-size:12px; font-weight:800;
+    }
+    .selected .check { background:var(--blue); }
+    .date-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+    .date {
+      border:1px solid var(--line); background:white; border-radius:14px;
+      min-height:78px; padding:10px 4px; color:var(--navy); cursor:pointer;
+    }
+    .date .day { font-size:11px; color:var(--muted); }
+    .date .number { font-weight:800; font-size:20px; margin-top:4px; }
+    .date .month { font-size:11px; color:var(--muted); margin-top:1px; }
+    .date.selected { border:2px solid var(--blue); background:#f3f9ff; padding:9px 3px; }
+    .date.disabled { opacity:.38; cursor:not-allowed; }
+    .slot-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+    .slot {
+      padding:13px 5px; border:1px solid var(--line); border-radius:12px;
+      background:white; color:var(--navy); font-size:14px; font-weight:700; cursor:pointer;
+    }
+    .slot.selected { background:var(--blue); border-color:var(--blue); color:white; }
+    .slot.booked { background:#f1f3f6; color:#9aa7b5; text-decoration:line-through; cursor:not-allowed; }
+    .field { display:block; margin:14px 0 0; }
+    .field span { display:block; font-size:12px; color:#536478; font-weight:700; margin-bottom:7px; }
+    .field input {
+      width:100%; border:1px solid #dfe7ef; border-radius:12px;
+      padding:14px 13px; font:inherit; font-size:15px; color:var(--navy);
+      background:#fff; outline:none;
+    }
+    .field input:focus { border-color:var(--blue); box-shadow:0 0 0 3px #3185ce1c; }
+    .summary { border:1px solid var(--line); border-radius:15px; padding:14px; background:#f8fafc; }
+    .summary-row { display:flex; justify-content:space-between; gap:12px; padding:7px 0; font-size:13px; }
+    .summary-row span:first-child { color:var(--muted); }
+    .summary-row strong { text-align:right; }
+    .actions { display:flex; gap:10px; margin-top:18px; }
+    button { font:inherit; }
+    .btn {
+      border:0; border-radius:13px; padding:15px 18px; font-size:14px;
+      font-weight:800; cursor:pointer; min-height:50px; transition:.15s;
+    }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .btn-primary { flex:1; background:var(--blue); color:white; box-shadow:0 7px 16px #3185ce30; }
+    .btn-primary:active { background:var(--blue-dark); }
+    .btn-secondary { background:#e2eaf1; color:#40546a; }
+    .notice { margin-top:12px; font-size:12px; color:var(--muted); text-align:center; line-height:1.4; }
+    .error {
+      display:none; margin:0 0 13px; padding:11px 13px; border-radius:12px;
+      background:#fff0f0; color:#b43b40; font-size:13px; line-height:1.4;
+    }
+    .success { text-align:center; padding:28px 17px; }
+    .success-icon {
+      width:68px; height:68px; margin:0 auto 17px; border-radius:50%;
+      display:grid; place-items:center; color:#137b4d; background:#dcf7e8; font-size:32px;
+    }
+    .success h2 { margin:0 0 8px; font-size:23px; }
+    .success p { margin:0 0 19px; color:var(--muted); font-size:13px; line-height:1.5; }
+    .booking-number { display:inline-block; padding:8px 13px; background:#e5f2ff; color:#216bb0; border-radius:999px; font-size:12px; font-weight:800; margin-bottom:17px; }
+    .loading { padding:28px 12px; text-align:center; color:var(--muted); font-size:13px; }
+    .spinner { width:27px; height:27px; border:3px solid #dce8f2; border-top-color:var(--blue); border-radius:50%; animation:spin .8s linear infinite; margin:0 auto 12px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .footer { text-align:center; margin:17px 0 0; color:#8b9aaa; font-size:11px; }
+    @media (min-width:560px) {
+      body { background:#e3eaf1; }
+      .top { border-radius:0 0 28px 28px; }
+      .wrap { padding-top:21px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo">✂️</div>
+      <div>
+        <div class="brand-name" id="businessName">LUNA BEAUTY</div>
+        <div class="brand-sub">Онлайн-запись · Быстро и удобно</div>
+      </div>
+    </div>
+    <div class="hero">
+      <span class="eyebrow">● запись онлайн</span>
+      <h1>Ваше время —<br>в ваших руках</h1>
+      <p class="sub" id="welcomeText">Выберите услугу, дату и удобное время. Мы сохраним вашу запись.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="progress" id="progress"><span class="active"></span><span></span><span></span><span></span></div>
+    <div id="errorBox" class="error"></div>
+    <section id="content"><div class="loading"><div class="spinner"></div>Загружаем услуги…</div></section>
+    <div class="footer">Безопасная запись через Telegram · BookingOS</div>
+  </main>
+
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  var initData = tg ? tg.initData : "";
+  var user = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+  var state = {
+    step: 1, meta: null, service: null, date: null, time: null,
+    customerName: user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "",
+    phone: "", dates: [], slots: [], booked: [], booking: null, loading: false
+  };
+  var content = document.getElementById("content");
+  var errorBox = document.getElementById("errorBox");
+
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor("#202D42");
+      tg.setBackgroundColor("#E9F0F6");
+      if (tg.setBottomBarColor) tg.setBottomBarColor("#E9F0F6");
+    } catch (e) {}
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];
+    });
+  }
+  function showError(message) {
+    errorBox.textContent = message;
+    errorBox.style.display = "block";
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  function clearError() { errorBox.textContent = ""; errorBox.style.display = "none"; }
+  async function api(path, options) {
+    options = options || {};
+    options.headers = Object.assign({}, options.headers || {}, {"X-Telegram-Init-Data": initData});
+    if (options.body) options.headers["Content-Type"] = "application/json";
+    var response = await fetch(path, options);
+    var result = await response.json().catch(function(){ return {}; });
+    if (!response.ok) throw new Error(result.detail || "Не удалось выполнить запрос.");
+    return result;
+  }
+  function dateFromISO(iso) { return new Date(iso + "T00:00:00Z"); }
+  function isoFromDate(d) {
+    return d.getUTCFullYear() + "-" + String(d.getUTCMonth()+1).padStart(2,"0") + "-" + String(d.getUTCDate()).padStart(2,"0");
+  }
+  function formatDate(iso) {
+    return dateFromISO(iso).toLocaleDateString("ru-RU", {day:"numeric", month:"long"});
+  }
+  function buildDates() {
+    var business = state.meta.business;
+    var start = dateFromISO(business.today);
+    state.dates = [];
+    for (var i = 0; i <= business.days_ahead; i++) {
+      var d = new Date(start.getTime());
+      d.setUTCDate(d.getUTCDate() + i);
+      var day = d.getUTCDay();
+      if ((business.open_days || [0,1,2,3,4,5,6]).indexOf(day) !== -1) {
+        state.dates.push(isoFromDate(d));
+      }
+    }
+    if (state.dates.length) state.date = state.dates[0];
+  }
+  function renderProgress() {
+    var progress = document.getElementById("progress");
+    var total = state.step === 5 ? 4 : 4;
+    progress.innerHTML = "";
+    for (var i=1;i<=total;i++) {
+      var bar = document.createElement("span");
+      if (i <= state.step) bar.className = "active";
+      progress.appendChild(bar);
+    }
+    progress.style.display = state.step === 5 ? "none" : "flex";
+  }
+  function serviceIcon(name) {
+    var lower = String(name).toLowerCase();
+    if (lower.indexOf("маник") >= 0 || lower.indexOf("ног") >= 0) return "💅";
+    if (lower.indexOf("стриж") >= 0 || lower.indexOf("барбер") >= 0) return "✂️";
+    if (lower.indexOf("массаж") >= 0) return "💆";
+    if (lower.indexOf("окраш") >= 0 || lower.indexOf("цвет") >= 0) return "🎨";
+    return "✨";
+  }
+  function render() {
+    clearError();
+    renderProgress();
+    if (state.step === 1) renderServices();
+    if (state.step === 2) renderDates();
+    if (state.step === 3) renderTimes();
+    if (state.step === 4) renderForm();
+    if (state.step === 5) renderSuccess();
+  }
+  function renderServices() {
+    var services = state.meta.services || [];
+    var cards = services.map(function (s) {
+      var selected = state.service && String(state.service.id) === String(s.id);
+      return '<button class="service '+(selected?'selected':'')+'" data-service="'+escapeHtml(s.id)+'">' +
+        '<span class="service-icon">'+serviceIcon(s.name)+'</span>' +
+        '<span class="service-info"><span class="service-name">'+escapeHtml(s.name)+'</span>' +
+        '<span class="service-meta">'+(s.duration_minutes ? escapeHtml(s.duration_minutes)+" минут" : "Подробности уточнит мастер")+'</span></span>' +
+        '<span class="check">'+(selected?'✓':'')+'</span></button>';
+    }).join("");
+    content.innerHTML = '<h2 class="step-title">Выберите услугу</h2>' +
+      '<p class="step-hint">Что будем делать сегодня? Выберите подходящий вариант.</p>' +
+      (cards || '<div class="card">Пока нет доступных услуг. Попробуйте позже.</div>') +
+      '<div class="actions"><button class="btn btn-primary" id="next" '+(!state.service?'disabled':'')+'>Продолжить <span>→</span></button></div>' +
+      '<div class="notice">Вы сможете проверить дату и время перед отправкой заявки.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll("[data-service]"), function (button) {
+      button.addEventListener("click", function () {
+        state.service = services.find(function (s) { return String(s.id) === button.getAttribute("data-service"); });
+        render();
+      });
+    });
+    document.getElementById("next").addEventListener("click", function () { if (state.service) { state.step=2; render(); } });
+  }
+  function renderDates() {
+    var tiles = state.dates.map(function (iso) {
+      var d = dateFromISO(iso);
+      var selected = state.date === iso;
+      var weekday = d.toLocaleDateString("ru-RU", {weekday:"short", timeZone:"UTC"});
+      return '<button class="date '+(selected?'selected':'')+'" data-date="'+iso+'">' +
+        '<div class="day">'+escapeHtml(weekday)+'</div><div class="number">'+d.getUTCDate()+'</div>' +
+        '<div class="month">'+escapeHtml(d.toLocaleDateString("ru-RU",{month:"short",timeZone:"UTC"}))+'</div></button>';
+    }).join("");
+    content.innerHTML = '<h2 class="step-title">Выберите дату</h2>' +
+      '<p class="step-hint">Услуга: <b>'+escapeHtml(state.service.name)+'</b></p>' +
+      '<div class="date-grid">'+tiles+'</div>' +
+      '<div class="actions"><button class="btn btn-secondary" id="back">Назад</button><button class="btn btn-primary" id="next">Выбрать время →</button></div>';
+    Array.prototype.forEach.call(document.querySelectorAll("[data-date]"), function (button) {
+      button.addEventListener("click", function () {
+        state.date = button.getAttribute("data-date");
+        render();
+      });
+    });
+    document.getElementById("back").addEventListener("click", function(){state.step=1;render();});
+    document.getElementById("next").addEventListener("click", async function(){
+      state.step=3;
+      content.innerHTML='<div class="loading"><div class="spinner"></div>Проверяем свободное время…</div>';
+      try {
+        var result=await api("/api/availability?booking_date="+encodeURIComponent(state.date));
+        state.slots=result.times || [];
+        state.booked=result.booked || [];
+        state.time=null;
+        render();
+      } catch(e) { state.step=2; render(); showError(e.message); }
+    });
+  }
+  function renderTimes() {
+    var slots = state.slots.map(function (slot) {
+      var normalized = String(slot).slice(0,5);
+      var booked = state.booked.indexOf(normalized) >= 0;
+      var selected = state.time === normalized;
+      return '<button class="slot '+(booked?'booked ':'')+(selected?'selected':'')+'" data-time="'+normalized+'" '+(booked?'disabled':'')+'>'+normalized+'</button>';
+    }).join("");
+    content.innerHTML = '<h2 class="step-title">Выберите время</h2>' +
+      '<p class="step-hint">'+escapeHtml(state.service.name)+' · '+escapeHtml(formatDate(state.date))+'</p>' +
+      (slots ? '<div class="slot-grid">'+slots+'</div>' : '<div class="card">На эту дату нет свободного времени. Выберите другой день.</div>') +
+      '<div class="actions"><button class="btn btn-secondary" id="back">Назад</button><button class="btn btn-primary" id="next" '+(!state.time?'disabled':'')+'>Продолжить →</button></div>';
+    Array.prototype.forEach.call(document.querySelectorAll("[data-time]"), function (button) {
+      button.addEventListener("click", function () {
+        state.time = button.getAttribute("data-time");
+        render();
+      });
+    });
+    document.getElementById("back").addEventListener("click", function(){state.step=2;render();});
+    document.getElementById("next").addEventListener("click",function(){if(state.time){state.step=4;render();}});
+  }
+  function renderForm() {
+    content.innerHTML = '<h2 class="step-title">Ваши контакты</h2>' +
+      '<p class="step-hint">Оставьте данные, чтобы студия могла подтвердить запись.</p>' +
+      '<div class="card"><div class="summary">' +
+      '<div class="summary-row"><span>Услуга</span><strong>'+escapeHtml(state.service.name)+'</strong></div>' +
+      '<div class="summary-row"><span>Дата</span><strong>'+escapeHtml(formatDate(state.date))+'</strong></div>' +
+      '<div class="summary-row"><span>Время</span><strong>'+escapeHtml(state.time)+'</strong></div></div>' +
+      '<label class="field"><span>Ваше имя</span><input id="customerName" maxlength="120" autocomplete="name" placeholder="Например, Анна" value="'+escapeHtml(state.customerName)+'"></label>' +
+      '<label class="field"><span>Номер телефона</span><input id="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="+7 900 000-00-00" value="'+escapeHtml(state.phone)+'"></label></div>' +
+      '<div class="actions"><button class="btn btn-secondary" id="back">Назад</button><button class="btn btn-primary" id="submit">Подтвердить запись</button></div>' +
+      '<div class="notice">Нажимая «Подтвердить», вы отправляете заявку в выбранную студию.</div>';
+    document.getElementById("customerName").addEventListener("input",function(e){state.customerName=e.target.value;});
+    document.getElementById("phone").addEventListener("input",function(e){state.phone=e.target.value;});
+    document.getElementById("back").addEventListener("click",function(){state.step=3;render();});
+    document.getElementById("submit").addEventListener("click",submitBooking);
+  }
+  async function submitBooking() {
+    var button=document.getElementById("submit");
+    var name=document.getElementById("customerName").value.trim();
+    var phone=document.getElementById("phone").value.trim();
+    if (!name) { showError("Введите ваше имя."); return; }
+    if (phone.replace(/\D/g,"").length < 6) { showError("Введите корректный номер телефона."); return; }
+    state.customerName=name; state.phone=phone;
+    button.disabled=true; button.textContent="Отправляем заявку…";
+    try {
+      var result=await api("/api/book",{
+        method:"POST",
+        body:JSON.stringify({
+          service_id:state.service.id,
+          booking_date:state.date,
+          booking_time:state.time,
+          customer_name:state.customerName,
+          customer_phone:state.phone
+        })
+      });
+      state.booking=result;
+      state.step=5;
+      render();
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+    } catch(e) {
+      button.disabled=false; button.textContent="Подтвердить запись";
+      if (String(e.message).indexOf("slot_taken") >= 0) showError("Это время уже заняли. Вернитесь и выберите другое.");
+      else showError(e.message);
+    }
+  }
+  function renderSuccess() {
+    var b=state.booking || {};
+    content.innerHTML = '<div class="card success"><div class="success-icon">✓</div>' +
+      '<h2>Вы записаны!</h2><p>Спасибо, '+escapeHtml(state.customerName)+'! Заявка отправлена в студию. Подробности уже пришли вам в Telegram.</p>' +
+      '<div class="booking-number">Заявка №'+escapeHtml(b.booking_id || "—")+'</div>' +
+      '<div class="summary" style="text-align:left">' +
+      '<div class="summary-row"><span>Услуга</span><strong>'+escapeHtml(b.service_name || (state.service && state.service.name))+'</strong></div>' +
+      '<div class="summary-row"><span>Дата</span><strong>'+escapeHtml(b.booking_date || formatDate(state.date))+'</strong></div>' +
+      '<div class="summary-row"><span>Время</span><strong>'+escapeHtml(b.booking_time || state.time)+'</strong></div></div>' +
+      '<div style="height:16px"></div><button class="btn btn-primary" id="close" style="width:100%">Готово</button></div>';
+    document.getElementById("close").addEventListener("click",function(){if(tg)tg.close();});
+  }
+
+  async function init() {
+    if (!initData) {
+      content.innerHTML = '<div class="card"><h2 class="step-title">Откройте через Telegram</h2><p class="step-hint">Для безопасной записи откройте бота и нажмите кнопку «Записаться онлайн».</p></div>';
+      return;
+    }
+    try {
+      state.meta=await api("/api/meta");
+      document.getElementById("businessName").textContent=state.meta.business.name;
+      document.getElementById("welcomeText").textContent=state.meta.business.welcome_text || "Выберите услугу, дату и удобное время. Мы сохраним вашу запись.";
+      buildDates();
+      render();
+    } catch(e) {
+      content.innerHTML='<div class="card"><h2 class="step-title">Не удалось открыть запись</h2><p class="step-hint">'+escapeHtml(e.message)+'</p><button class="btn btn-primary" id="retry">Повторить</button></div>';
+      document.getElementById("retry").addEventListener("click",init);
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>
