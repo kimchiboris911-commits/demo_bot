@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111d31">
+  <title>BookingOS — личный кабинет бизнеса</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--ink:#17243a;--muted:#758198;--line:#e7ebf1;--bg:#f4f6fa;--nav:#111d31;--blue:#356cf6;--blue2:#eaf0ff;--green:#179a69;--red:#d6525a;--amber:#b77815;--white:#fff;--shadow:0 12px 35px rgba(27,45,79,.07)}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",sans-serif;font-size:14px}button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit}
+    .hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#92a0b6}
+    .brand{display:flex;align-items:center;gap:11px;font-family:Manrope,sans-serif;font-weight:800;font-size:18px;letter-spacing:-.04em}.brand-mark{width:37px;height:37px;border-radius:12px;background:linear-gradient(145deg,#5b8bff,#3265ef);display:grid;place-items:center;color:#fff;font-size:17px;box-shadow:0 7px 17px #356cf644}
+    .btn{border:0;border-radius:11px;padding:11px 15px;font-weight:700;transition:.18s;display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn-primary{background:var(--blue);color:#fff;box-shadow:0 7px 17px #356cf62c}.btn-primary:hover{background:#2457dc;transform:translateY(-1px)}.btn-light{background:#edf1f8;color:#35445d}.btn-light:hover{background:#e2e8f2}.btn-danger{background:#fff0f0;color:#bd4048}.btn-quiet{background:transparent;color:#5d6b81}.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}.field{display:grid;gap:7px;margin:12px 0}.field label,.field-label{font-size:12px;font-weight:700;color:#5d6a80}.input,.field input,.field textarea,.field select{width:100%;border:1px solid #dfe5ed;background:#fff;border-radius:10px;padding:12px 13px;color:var(--ink);outline:none;transition:.15s}.input:focus,.field input:focus,.field textarea:focus,.field select:focus{border-color:#81a2ff;box-shadow:0 0 0 3px #356cf616}.field textarea{min-height:84px;resize:vertical}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.stack{display:grid;gap:12px}.auth-page{min-height:100vh;display:grid;grid-template-columns:1.04fr .96fr;background:#f7f9fc}.auth-art{background:radial-gradient(circle at 15% 15%,#2d4d7d 0,transparent 34%),linear-gradient(145deg,#101d32,#1d3151 70%,#1d4571);padding:56px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden}.auth-art:after{content:"";position:absolute;width:480px;height:480px;border:1px solid #ffffff18;border-radius:50%;right:-170px;bottom:-170px;box-shadow:0 0 0 50px #ffffff08,0 0 0 100px #ffffff05}.art-copy{position:relative;z-index:1;max-width:560px;margin:auto 0}.art-copy h1{font:800 clamp(38px,5vw,64px)/1.07 Manrope,sans-serif;letter-spacing:-.06em;margin:20px 0}.art-copy p{font-size:17px;line-height:1.7;color:#c1cee0;max-width:500px}.art-kpis{display:flex;gap:32px;margin-top:40px}.art-kpis strong{display:block;font:800 26px Manrope}.art-kpis span{font-size:12px;color:#aab8cf}.auth-content{display:grid;place-items:center;padding:32px}.auth-card{width:min(440px,100%);background:#fff;border:1px solid #e8edf4;border-radius:22px;padding:34px;box-shadow:var(--shadow)}.auth-card h2{font:800 27px Manrope;letter-spacing:-.04em;margin:22px 0 5px}.auth-card>p{margin:0 0 22px;color:var(--muted);line-height:1.6}.switcher{display:flex;background:#f1f4f8;border-radius:11px;padding:4px;gap:4px}.switcher button{flex:1;background:transparent;border:0;padding:9px;border-radius:8px;color:#7a8799;font-weight:700}.switcher button.active{background:#fff;color:var(--ink);box-shadow:0 2px 6px #0e23410c}.notice{padding:12px 14px;background:#f0f5ff;border:1px solid #e1eaff;border-radius:11px;color:#526486;line-height:1.5;font-size:12px;margin:14px 0}.error{padding:11px 13px;background:#fff1f1;color:#b43e48;border-radius:10px;font-size:13px;margin:12px 0}.success{padding:11px 13px;background:#edfaf4;color:#137a52;border-radius:10px;font-size:13px;margin:12px 0}
+    .app-shell{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}.sidebar{background:var(--nav);color:#d8e0ec;padding:24px 16px;display:flex;flex-direction:column;min-height:100vh}.sidebar .brand{padding:0 9px 28px;color:#fff}.sidebar .brand-mark{background:linear-gradient(145deg,#6b91ff,#3868ed)}.side-label{padding:0 11px;margin:12px 0 8px;color:#73839c;font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}.nav{display:grid;gap:5px}.nav button{background:transparent;border:0;border-radius:10px;color:#aebbd0;text-align:left;padding:11px 12px;display:flex;align-items:center;gap:12px;font-weight:600}.nav button:hover{background:#ffffff0b;color:#fff}.nav button.active{background:#2d4161;color:#fff;box-shadow:inset 3px 0 #6d91ff}.nav-ico{width:20px;text-align:center;font-size:16px}.side-bottom{margin-top:auto;border-top:1px solid #ffffff15;padding:17px 7px 0}.user-line{display:flex;align-items:center;gap:10px}.avatar{width:34px;height:34px;border-radius:50%;background:#344a6d;color:#fff;display:grid;place-items:center;font-weight:800}.user-meta{min-width:0;flex:1}.user-meta strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.user-meta span{font-size:11px;color:#8e9db5}.side-logout{background:transparent;color:#9dabc0;border:0;padding:8px 0;font-size:12px}
+    .main{min-width:0}.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;position:sticky;top:0;z-index:10}.top-left{display:flex;align-items:center;gap:14px}.topbar h1{font:800 19px Manrope;margin:0;letter-spacing:-.03em}.topbar .subline{font-size:11px;color:#8b96a8;margin-top:3px}.business-select{min-width:170px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:9px 31px 9px 11px;color:#314159;font-size:12px;font-weight:700}.content{max-width:1440px;margin:0 auto;padding:29px 34px 50px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:23px}.page-head h2{font:800 25px Manrope;margin:0;letter-spacing:-.04em}.page-head p{margin:6px 0 0;color:var(--muted);font-size:13px}.grid-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:21px}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:19px;box-shadow:0 3px 10px #1c31520a}.stat-card .stat-top{display:flex;justify-content:space-between;align-items:center;color:#78869b;font-size:12px;font-weight:600}.stat-icon{width:34px;height:34px;background:#edf2ff;border-radius:10px;display:grid;place-items:center;color:#456fe0;font-size:16px}.stat-value{font:800 29px Manrope;letter-spacing:-.05em;margin:13px 0 2px}.stat-foot{font-size:11px;color:#8c97a8}.layout-two{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.8fr);gap:17px}.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.card-head h3{margin:0;font:800 15px Manrope;letter-spacing:-.02em}.text-link{color:var(--blue);background:transparent;border:0;font-size:12px;font-weight:700}.booking-mini{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #eff2f6}.booking-mini:first-of-type{border-top:0}.time-box{background:#f1f5ff;border-radius:9px;padding:9px 5px;text-align:center;color:#315ec9;font-weight:800;font-size:12px}.booking-mini strong{display:block;font-size:13px}.booking-mini small{display:block;color:#8792a4;margin-top:4px;font-size:11px}.pill{display:inline-flex;align-items:center;gap:5px;border-radius:30px;padding:5px 9px;font-size:10px;font-weight:800;white-space:nowrap}.pill-green{background:#eaf8f1;color:#188259}.pill-red{background:#fff0f0;color:#c54d55}.pill-blue{background:#edf2ff;color:#4569c6}.pill-gray{background:#eef1f5;color:#768297}.chart-bars{height:152px;display:flex;align-items:flex-end;gap:12px;padding:13px 4px 0}.bar-wrap{flex:1;display:grid;gap:8px;justify-items:center;height:100%;align-content:end}.bar{width:min(30px,75%);background:linear-gradient(180deg,#7197ff,#386df1);border-radius:7px 7px 3px 3px;min-height:4px}.bar-label{font-size:10px;color:#8d98aa}.empty{padding:27px 14px;text-align:center;color:#8793a7;font-size:12px}.empty b{display:block;color:#52617a;font-size:14px;margin-bottom:5px}
+    .table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;min-width:690px}.table th{text-align:left;color:#8792a5;font-size:10px;letter-spacing:.09em;text-transform:uppercase;font-weight:800;padding:11px 12px;border-bottom:1px solid var(--line)}.table td{padding:14px 12px;border-bottom:1px solid #eff2f6;font-size:12px;vertical-align:middle}.table tr:last-child td{border-bottom:0}.table strong{font-size:12px}.table small{display:block;color:#8d98a9;margin-top:3px}.status-select{border:1px solid #e5e9ef;border-radius:8px;background:#fff;padding:6px 8px;font-size:11px;font-weight:700;color:#536078}.search{max-width:300px;width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;outline:none}.service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.service-item{display:flex;align-items:center;gap:13px}.service-icon{width:42px;height:42px;border-radius:12px;background:#eef3ff;display:grid;place-items:center;font-size:19px}.service-info{flex:1;min-width:0}.service-info strong{display:block;font-size:13px}.service-info small{color:#8a95a7;font-size:11px}.icon-btn{width:32px;height:32px;border:1px solid #e8edf3;border-radius:9px;background:#fff;color:#718096}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px}.day-check{position:relative}.day-check input{position:absolute;opacity:0}.day-check span{display:grid;place-items:center;padding:11px 3px;border:1px solid #e2e7ef;border-radius:9px;color:#738097;font-size:11px;font-weight:700;cursor:pointer}.day-check input:checked+span{background:#edf2ff;border-color:#94adff;color:#355fd1}.code-box{background:#111d31;color:#fff;border-radius:12px;padding:16px;margin-top:14px}.code-value{font:800 21px Manrope;letter-spacing:.14em;margin:8px 0}.link-row{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fafbfc}.link-row code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:11px;color:#50617b}.toast{position:fixed;right:22px;bottom:22px;background:#15243b;color:#fff;padding:13px 17px;border-radius:11px;box-shadow:var(--shadow);z-index:50;max-width:360px;font-size:13px}.loading{padding:60px;text-align:center;color:#8b96a8}
+    @media(max-width:1100px){.grid-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.app-shell{grid-template-columns:218px minmax(0,1fr)}.content{padding:24px}.topbar{padding:0 24px}}
+    @media(max-width:760px){.auth-page{grid-template-columns:1fr}.auth-art{display:none}.auth-content{min-height:100vh;padding:18px}.auth-card{padding:25px}.app-shell{display:block}.sidebar{min-height:auto;padding:10px 13px;position:sticky;top:0;z-index:20}.sidebar .brand{padding:0 4px 10px;font-size:16px}.sidebar .brand-mark{width:32px;height:32px}.side-label,.side-bottom{display:none}.nav{display:flex;overflow:auto;gap:5px}.nav button{padding:9px 10px;font-size:11px;white-space:nowrap}.nav-ico{display:none}.topbar{height:65px;padding:0 15px}.topbar h1{font-size:16px}.topbar .subline{display:none}.business-select{max-width:150px;min-width:110px}.content{padding:20px 14px 42px}.grid-stats{gap:9px}.card{padding:15px}.stat-value{font-size:24px}.layout-two{grid-template-columns:1fr}.service-grid{grid-template-columns:1fr}.page-head{align-items:flex-start;flex-direction:column}.page-head h2{font-size:22px}.form-grid{grid-template-columns:1fr}.days{gap:4px}.day-check span{font-size:10px;padding:10px 1px}.art-kpis{gap:16px}.auth-card h2{font-size:24px}}
+  </style>
+</head>
+<body>
+  <section id="authView" class="auth-page">
+    <div class="auth-art">
+      <div class="brand"><div class="brand-mark">B</div>BookingOS</div>
+      <div class="art-copy">
+        <div class="eyebrow">ПЛАТФОРМА ДЛЯ БИЗНЕСА</div>
+        <h1>Записи, клиенты<br>и управление —<br>в одном месте.</h1>
+        <p>Подключите Telegram-бота, принимайте онлайн-записи и управляйте бизнесом из удобного личного кабинета.</p>
+        <div class="art-kpis"><div><strong>24/7</strong><span>онлайн-запись</span></div><div><strong>1</strong><span>общая панель</span></div><div><strong>0</strong><span>потерянных заявок</span></div></div>
+      </div>
+      <div class="small" style="color:#8193ad">BookingOS · система управления записями</div>
+    </div>
+    <div class="auth-content">
+      <div class="auth-card">
+        <div class="brand"><div class="brand-mark">B</div>BookingOS</div>
+        <h2 id="authTitle">С возвращением</h2>
+        <p id="authSubtitle">Войдите, чтобы открыть личный кабинет вашей компании.</p>
+        <div class="switcher"><button id="loginTab" class="active" type="button">Войти</button><button id="registerTab" type="button">Создать аккаунт</button></div>
+        <div id="authError" class="error hidden"></div>
+        <form id="authForm">
+          <div class="field"><label for="authEmail">Электронная почта</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@company.com" required></div>
+          <div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов" required></div>
+          <div class="field hidden" id="registerBusinessField"><label for="registerBusiness">Название бизнеса</label><input id="registerBusiness" type="text" maxlength="120" placeholder="Например, Студия красоты"></div>
+          <button id="authSubmit" class="btn btn-primary" type="submit" style="width:100%;margin-top:7px">Войти в кабинет</button>
+        </form>
+        <div class="notice">После регистрации на почту может прийти письмо для подтверждения адреса. Перейдите по ссылке из письма, затем войдите в кабинет.</div>
+        <div class="small muted" style="text-align:center">Защищённый вход · ваши данные доступны только участникам компании</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="setupView" class="auth-page hidden">
+    <div class="auth-art"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><div class="art-copy"><div class="eyebrow">ПЕРВЫЙ ШАГ</div><h1>Создайте<br>свой бизнес<br>в BookingOS.</h1><p>Заполните основные данные. Позже вы сможете настроить услуги, расписание и подключить Telegram.</p></div><div class="small" style="color:#8193ad">Ваш бизнес — ваши данные</div></div>
+    <div class="auth-content"><div class="auth-card"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><h2>Настройка компании</h2><p>Создайте пространство, в котором будут храниться заявки и настройки вашей компании.</p><div id="setupError" class="error hidden"></div><form id="setupForm"><div class="field"><label for="setupName">Название бизнеса</label><input id="setupName" maxlength="120" required placeholder="Например, Barbershop 24"></div><div class="field"><label for="setupTimezone">Часовой пояс</label><input id="setupTimezone" required></div><button class="btn btn-primary" type="submit" style="width:100%">Создать бизнес</button></form><button id="setupLogout" class="btn btn-quiet" style="width:100%;margin-top:12px">Выйти из аккаунта</button></div></div>
+  </section>
+
+  <section id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">B</div>BookingOS</div>
+      <div class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav class="nav">
+        <button data-page="overview" class="active"><span class="nav-ico">⌂</span>Обзор</button>
+        <button data-page="bookings"><span class="nav-ico">▣</span>Заявки</button>
+        <button data-page="clients"><span class="nav-ico">♙</span>Клиенты</button>
+        <button data-page="services"><span class="nav-ico">✳</span>Услуги</button>
+        <button data-page="schedule"><span class="nav-ico">◷</span>Расписание</button>
+        <button data-page="settings"><span class="nav-ico">⚙</span>Настройки</button>
+      </nav>
+      <div class="side-bottom"><div class="user-line"><div class="avatar" id="userAvatar">U</div><div class="user-meta"><strong id="userEmail">Аккаунт</strong><span>Владелец кабинета</span></div></div><button id="logoutBtn" class="side-logout">Выйти из аккаунта ↗</button></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left"><div><h1 id="topBusinessName">Мой бизнес</h1><div class="subline" id="topPageName">Рабочее пространство</div></div></div>
+        <div class="row"><select id="businessSelect" class="business-select"></select><button id="topLogout" class="btn btn-light" title="Выйти">↗</button></div>
+      </header>
+      <div class="content" id="pageContent"><div class="loading">Загружаем ваш кабинет…</div></div>
+    </main>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+<script>
+(function(){
+  const SUPABASE_URL = "https://gfuqqreypvmwjnzawqai.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_XATuXjbMfRp3rltGQFslLQ_Ht8tw-Ps";
+  const BOT_USERNAME = "demobot123_bot";
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = (id) => document.getElementById(id);
+  let currentSession = null, currentUser = null, currentBusiness = null, currentMembership = null;
+  let memberships = [], businesses = [], bookings = [], services = [], activePage = "overview";
+  let realtimeChannel = null, entering = false, authMode = "login", toastTimer = null;
+
+  function esc(value){return String(value == null ? "" : value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function showToast(message){$("toast").textContent=message;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),3200);}
+  function showBox(id,message){$(id).textContent=message;$(id).classList.remove("hidden");}
+  function hideBox(id){$(id).classList.add("hidden");}
+  function timezoneGuess(){return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";}
+  function todayForTimezone(tz){
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const p={};parts.forEach(x=>p[x.type]=x.value);return p.year+"-"+p.month+"-"+p.day;
+  }
+  function fmtDate(date){if(!date)return "—";const d=new Date(date+"T12:00:00");return d.toLocaleDateString("ru-RU",{day:"2-digit",month:"short",year:"numeric"});}
+  function fmtTime(value){return String(value||"").slice(0,5);}
+  function initials(value){return String(value||"U").trim().charAt(0).toUpperCase()||"U";}
+  function statusPill(status){return status==="cancelled"?'<span class="pill pill-red">Отменена</span>':'<span class="pill pill-green">Подтверждена</span>';}
+  function closeRealtime(){if(realtimeChannel){supabase.removeChannel(realtimeChannel);realtimeChannel=null;}}
+  async function enterPortal(session){
+    if(entering)return;entering=true;
+    try{
+      currentSession=session;currentUser=session.user;
+      $("authView").classList.add("hidden");$("setupView").classList.add("hidden");$("appView").classList.remove("hidden");
+      $("userEmail").textContent=currentUser.email||"Аккаунт";$("userAvatar").textContent=initials(currentUser.email);
+      await loadWorkspace();
+    }catch(error){showToast(error.message||"Не удалось загрузить кабинет");}
+    finally{entering=false;}
+  }
+  async function showAuth(){
+    closeRealtime();currentSession=null;currentUser=null;currentBusiness=null;
+    $("appView").classList.add("hidden");$("setupView").classList.add("hidden");$("authView").classList.remove("hidden");
+  }
+  async function createBusiness(name,tz){
+    const {data,error}=await supabase.rpc("create_business_for_current_user",{p_name:name,p_timezone:tz});
+    if(error)throw error;
+    localStorage.removeItem("bookingos.pendingBusinessName");
+    return data;
+  }
+  async function getMemberships(){
+    const {data,error}=await supabase.from("business_members").select("business_id,role,telegram_user_id,telegram_username,notify_bookings").eq("user_id",currentUser.id);
+    if(error)throw error;
+    memberships=data||[];
+    if(memberships.length){
+      const ids=memberships.map(x=>x.business_id);
+      const result=await supabase.from("businesses").select("*").in("id",ids).order("created_at",{ascending:true});
+      if(result.error)throw result.error;
+      businesses=result.data||[];
+    }else businesses=[];
+  }
+  async function loadWorkspace(){
+    if(!currentUser)return;
+    await getMemberships();
+    if(!businesses.length){
+      $("appView").classList.add("hidden");$("setupView").classList.remove("hidden");
+      $("setupTimezone").value=timezoneGuess();
+      const pending=localStorage.getItem("bookingos.pendingBusinessName");if(pending)$("setupName").value=pending;
+      return;
+    }
+    $("setupView").classList.add("hidden");$("appView").classList.remove("hidden");
+    const saved=localStorage.getItem("bookingos.businessId");
+    currentBusiness=businesses.find(b=>b.id===saved)||businesses[0];
+    currentMembership=memberships.find(m=>m.business_id===currentBusiness.id)||memberships[0];
+    renderBusinessSelect();
+    $("topBusinessName").textContent=currentBusiness.name;
+    await loadData();
+    await subscribeRealtime();
+    renderPage();
+  }
+  function renderBusinessSelect(){
+    const select=$("businessSelect");
+    select.innerHTML=businesses.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join("");
+    select.value=currentBusiness.id;
+    select.classList.toggle("hidden",businesses.length<2);
+  }
+  async function switchBusiness(id){
+    const business=businesses.find(b=>b.id===id);if(!business)return;
+    currentBusiness=business;currentMembership=memberships.find(m=>m.business_id===id);
+    localStorage.setItem("bookingos.businessId",id);
+    $("topBusinessName").textContent=business.name;
+    await loadData();await subscribeRealtime();renderPage();
+  }
+  async function loadData(){
+    if(!currentBusiness)return;
+    const bid=currentBusiness.id;
+    const [bookRes,serviceRes]=await Promise.all([
+      supabase.from("bookings").select("*").eq("business_id",bid).order("booking_date",{ascending:true}).order("booking_time",{ascending:true}).limit(600),
+      supabase.from("services").select("*").eq("business_id",bid).order("sort_order",{ascending:true}).order("id",{ascending:true})
+    ]);
+    if(bookRes.error)throw bookRes.error;if(serviceRes.error)throw serviceRes.error;
+    bookings=bookRes.data||[];services=serviceRes.data||[];
+  }
+  async function subscribeRealtime(){
+    closeRealtime();if(!currentBusiness)return;
+    const bid=currentBusiness.id;
+    realtimeChannel=supabase.channel("bookings-"+bid)
+      .on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:"business_id=eq."+bid},async()=>{
+        try{await loadData();renderPage();}catch(e){showToast("Ошибка обновления заявок");}
+      }).subscribe();
+  }
+  const pageTitles={overview:"Обзор",bookings:"Заявки",clients:"Клиенты",services:"Услуги",schedule:"Расписание",settings:"Настройки"};
+  function goPage(page){activePage=page;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));renderPage();}
+  function renderPage(){
+    if(!currentBusiness)return;
+    $("topPageName").textContent=pageTitles[activePage]||"Рабочее пространство";
+    const renderers={overview:renderOverview,bookings:renderBookings,clients:renderClients,services:renderServices,schedule:renderSchedule,settings:renderSettings};
+    $("pageContent").innerHTML=renderers[activePage]();
+    bindPageEvents();
+  }
+  function renderOverview(){
+    const today=todayForTimezone(currentBusiness.timezone||"Europe/Berlin");
+    const todayBookings=bookings.filter(b=>b.booking_date===today&&b.status!=="cancelled");
+    const upcoming=bookings.filter(b=>b.booking_date>=today&&b.status!=="cancelled").slice(0,6);
+    const active=bookings.filter(b=>b.status!=="cancelled").length;
+    const cancelled=bookings.filter(b=>b.status==="cancelled").length;
+    const clients=new Set(bookings.map(b=>b.chat_id||b.customer_phone||b.customer_name)).size;
+    const last7=[];for(let i=6;i>=0;i--){const d=new Date(today+"T12:00:00");d.setDate(d.getDate()-i);const iso=d.toISOString().slice(0,10);last7.push({iso,label:d.toLocaleDateString("ru-RU",{weekday:"short"}),count:bookings.filter(b=>b.booking_date===iso&&b.status!=="cancelled").length});}
+    const max=Math.max(1,...last7.map(x=>x.count));
+    const maxH=last7.map(x=>'<div class="bar-wrap"><div class="bar" style="height:'+Math.max(4,Math.round(x.count/max*100))+'%"></div><span class="bar-label">'+esc(x.label)+'</span></div>').join("");
+    const list=upcoming.length?upcoming.map(b=>'<div class="booking-mini"><div class="time-box">'+esc(fmtTime(b.booking_time))+'</div><div><strong>'+esc(b.customer_name)+'</strong><small>'+esc(b.service_name||"Услуга")+' · '+esc(fmtDate(b.booking_date))+'</small></div>'+statusPill(b.status)+'</div>').join(""):'<div class="empty"><b>Пока нет записей</b>Когда клиент запишется через Telegram, заявка появится здесь.</div>';
+    return '<div class="page-head"><div><div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div><h2>Добро пожаловать!</h2><p>Здесь собрана актуальная информация о записях и клиентах.</p></div><button class="btn btn-primary" data-goto="settings">Настроить подключение ↗</button></div>'+
+      '<div class="grid-stats">'+
+      '<div class="card stat-card"><div class="stat-top"><span>Записи сегодня</span><span class="stat-icon">▣</span></div><div class="stat-value">'+todayBookings.length+'</div><div class="stat-foot">На '+fmtDate(today)+'</div></div>'+
+      '<div class="card stat-card"><div class="stat-top"><span>Всего записей</span><span class="stat-icon">◷</span></div><div class="stat-value">'+active+'</div><div class="stat-foot">Активные, отменено: '+cancelled+'</div></div>'+
+      '<div class="card stat-card"><div class="stat-top"><span>Клиенты</span><span class="stat-icon">♙</span></div><div class="stat-value">'+clients+'</div><div class="stat-foot">Уникальные контакты из заявок</div></div>'+
+      '<div class="card stat-card"><div class="stat-top"><span>Услуги</span><span class="stat-icon">✳</span></div><div class="stat-value">'+services.filter(s=>s.is_active).length+'</div><div class="stat-foot">Активные услуги в боте</div></div></div>'+
+      '<div class="layout-two"><div class="card"><div class="card-head"><h3>Ближайшие записи</h3><button class="text-link" data-goto="bookings">Все заявки →</button></div>'+list+'</div>'+
+      '<div class="card"><div class="card-head"><h3>Динамика за 7 дней</h3><span class="pill pill-blue">Записи</span></div><div class="chart-bars">'+maxH+'</div><div class="small muted" style="text-align:center;margin-top:8px">Данные обновляются автоматически</div></div></div>'+
+      (!services.length?'<div class="notice" style="margin-top:17px">Чтобы клиенты могли записываться, сначала <b>добавьте хотя бы одну услугу</b> в разделе «Услуги», затем поделитесь ссылкой на запись.</div>':'');
+  }
+  function renderBookings(){
+    const rows=bookings.slice().sort((a,b)=>(a.booking_date+a.booking_time).localeCompare(b.booking_date+b.booking_time));
+    const body=rows.length?rows.map(b=>'<tr><td><strong>'+esc(b.customer_name)+'</strong><small>'+esc(b.customer_phone||"Телефон не указан")+'</small></td><td>'+esc(b.service_name||"Услуга")+'</td><td><strong>'+esc(fmtDate(b.booking_date))+'</strong><small>'+esc(fmtTime(b.booking_time))+'</small></td><td>'+esc(b.username?"@"+b.username:"Telegram")+'</td><td><select class="status-select" data-status-id="'+esc(b.id)+'"><option value="confirmed" '+(b.status==="confirmed"?"selected":"") +'>Подтверждена</option><option value="cancelled" '+(b.status==="cancelled"?"selected":"") +'>Отменена</option></select></td></tr>').join(""):'<tr><td colspan="5"><div class="empty"><b>Заявок пока нет</b>Отправьте клиентам ссылку на запись через Telegram.</div></td></tr>';
+    return '<div class="page-head"><div><div class="eyebrow">УПРАВЛЕНИЕ ЗАПИСЯМИ</div><h2>Заявки</h2><p>Все обращения клиентов, созданные через Telegram-бота.</p></div><span class="pill pill-blue">'+rows.length+' записей</span></div>'+
+      '<div class="card"><div class="card-head"><h3>Список заявок</h3><input class="search" id="bookingSearch" placeholder="Найти клиента или услугу…"></div><div class="table-wrap"><table class="table"><thead><tr><th>Клиент</th><th>Услуга</th><th>Дата и время</th><th>Telegram</th><th>Статус</th></tr></thead><tbody id="bookingsTableBody">'+body+'</tbody></table></div></div>';
+  }
+  function renderClients(){
+    const map=new Map();
+    bookings.forEach(b=>{const key=String(b.chat_id||b.customer_phone||b.customer_name);if(!map.has(key))map.set(key,{...b,count:0,last:b.booking_date});const x=map.get(key);x.count++;if(b.booking_date>x.last)x.last=b.booking_date;});
+    const rows=[...map.values()].sort((a,b)=>b.last.localeCompare(a.last));
+    return '<div class="page-head"><div><div class="eyebrow">КЛИЕНТСКАЯ БАЗА</div><h2>Клиенты</h2><p>Контакты и история записей из вашего Telegram-бота.</p></div><span class="pill pill-blue">'+rows.length+' клиентов</span></div>'+
+      '<div class="card"><div class="card-head"><h3>Все клиенты</h3><input class="search" id="clientSearch" placeholder="Поиск по имени или телефону…"></div><div class="table-wrap"><table class="table"><thead><tr><th>Клиент</th><th>Телефон</th><th>Записей</th><th>Последняя запись</th><th>Telegram</th></tr></thead><tbody id="clientsTableBody">'+(rows.length?rows.map(b=>'<tr><td><strong>'+esc(b.customer_name)+'</strong></td><td>'+esc(b.customer_phone||"—")+'</td><td>'+b.count+'</td><td>'+esc(fmtDate(b.last))+'</td><td>'+esc(b.username?"@"+b.username:"—")+'</td></tr>').join(""):'<tr><td colspan="5"><div class="empty"><b>Клиентов пока нет</b>После первой записи здесь появятся контактные данные.</div></td></tr>')+'</tbody></table></div></div>';
+  }
+  function renderServices(){
+    return '<div class="page-head"><div><div class="eyebrow">КАТАЛОГ</div><h2>Услуги</h2><p>Эти услуги клиенты увидят в Telegram при оформлении записи.</p></div><span class="pill pill-blue">'+services.length+' услуг</span></div>'+
+      '<div class="layout-two"><div class="card"><div class="card-head"><h3>Ваши услуги</h3></div><div class="stack">'+(services.length?services.map(s=>'<div class="service-item"><div class="service-icon">✳</div><div class="service-info"><strong>'+esc(s.name)+'</strong><small>'+Number(s.duration_minutes)+' минут · '+(s.is_active?"Включена":"Скрыта")+'</small></div><button class="icon-btn" data-edit-service="'+s.id+'" title="Изменить">✎</button><button class="icon-btn" data-delete-service="'+s.id+'" title="Удалить">×</button></div>').join(""):'<div class="empty"><b>Добавьте первую услугу</b>Например, консультация, стрижка или массаж.</div>')+'</div></div>'+
+      '<div class="card"><div class="card-head"><h3>Добавить услугу</h3></div><form id="serviceForm"><div class="field"><label for="serviceName">Название</label><input id="serviceName" maxlength="120" required placeholder="Например, Стрижка"></div><div class="field"><label for="serviceDuration">Продолжительность, минут</label><input id="serviceDuration" type="number" min="5" max="1440" step="5" value="60" required></div><button class="btn btn-primary" type="submit" style="width:100%">Добавить услугу</button></form><div class="notice">Услуги сразу синхронизируются с формой записи в Telegram.</div></div></div>';
+  }
+  function renderSchedule(){
+    const days=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];const open=currentBusiness.open_days||[];
+    return '<div class="page-head"><div><div class="eyebrow">ДОСТУПНОСТЬ</div><h2>Расписание</h2><p>Настройте рабочие дни, время и горизонт записи.</p></div></div>'+
+      '<div class="card"><form id="scheduleForm"><div class="field"><label>Рабочие дни</label><div class="days">'+days.map((d,i)=>'<label class="day-check"><input type="checkbox" name="openDay" value="'+i+'" '+(open.includes(i)?"checked":"")+'><span>'+d+'</span></label>').join("")+'</div></div>'+
+      '<div class="field"><label for="scheduleTimes">Доступное время</label><textarea id="scheduleTimes" placeholder="10:00, 11:00, 12:00, 14:00, 15:00, 16:00">'+esc((currentBusiness.time_slots||[]).map(fmtTime).join(", "))+'</textarea><small class="muted">Укажите начало каждого слота через запятую. Например: 09:00, 10:00, 11:00.</small></div>'+
+      '<div class="form-grid"><div class="field"><label for="scheduleDaysAhead">Запись на сколько дней вперёд</label><input id="scheduleDaysAhead" type="number" min="1" max="60" value="'+Number(currentBusiness.days_ahead||60)+'"></div><div class="field"><label for="scheduleTimezone">Часовой пояс бизнеса</label><input id="scheduleTimezone" value="'+esc(currentBusiness.timezone||"Europe/Berlin")+'" placeholder="Europe/Berlin"></div></div>'+
+      '<button class="btn btn-primary" type="submit">Сохранить расписание</button></form></div>';
+  }
+  function renderSettings(){
+    const telegramLinked=!!(currentMembership&&currentMembership.telegram_user_id);
+    const bookingLink="https://t.me/"+BOT_USERNAME+"?start=b_"+currentBusiness.public_slug;
+    return '<div class="page-head"><div><div class="eyebrow">ПРОФИЛЬ КОМПАНИИ</div><h2>Настройки</h2><p>Информация о бизнесе, подключение Telegram и ссылка для клиентов.</p></div></div>'+
+      '<div class="layout-two"><div class="stack"><div class="card"><div class="card-head"><h3>Информация о бизнесе</h3></div><form id="businessForm"><div class="field"><label for="businessName">Название</label><input id="businessName" maxlength="120" value="'+esc(currentBusiness.name)+'" required></div><div class="field"><label for="businessWelcome">Приветствие в Telegram</label><textarea id="businessWelcome" maxlength="1500">'+esc(currentBusiness.welcome_text||"")+'</textarea></div><button class="btn btn-primary" type="submit">Сохранить изменения</button></form></div>'+
+      '<div class="card"><div class="card-head"><h3>Публичная ссылка на запись</h3><span class="pill pill-blue">Для клиентов</span></div><p class="muted small">Отправьте эту ссылку клиентам. Бот автоматически определит ваш бизнес и направит заявку в ваш кабинет.</p><div class="link-row"><code>'+esc(bookingLink)+'</code><button class="btn btn-light" id="copyBookingLink">Копировать</button></div><a class="text-link" style="display:inline-block;margin-top:13px;text-decoration:none" href="'+esc(bookingLink)+'" target="_blank" rel="noopener">Открыть ссылку в Telegram ↗</a></div></div>'+
+      '<div class="stack"><div class="card"><div class="card-head"><h3>Подключение Telegram</h3>'+(telegramLinked?'<span class="pill pill-green">Подключён</span>':'<span class="pill pill-gray">Не подключён</span>')+'</div>'+
+      '<p class="muted small">'+(telegramLinked?'Telegram-профиль @'+esc(currentMembership.telegram_username||"без username")+' подключён к этому бизнесу.':'Подключите Telegram владельца, чтобы получать уведомления о новых заявках.')+'</p>'+
+      '<button class="btn btn-primary" id="generateLinkCode">'+(telegramLinked?'Создать новый код привязки':'Подключить Telegram')+'</button><button class="btn btn-light" id="refreshConnection" style="margin-left:7px">Проверить</button><div id="codeResult"></div>'+
+      '<div class="notice">Нажмите «Подключить Telegram», откройте бота и подтвердите привязку. Код одноразовый и действует 10 минут.</div></div>'+
+      '<div class="card"><div class="card-head"><h3>Безопасность</h3><span class="pill pill-green">Защита включена</span></div><div class="small muted">Доступ к заявкам ограничен участниками этой компании. Данные других бизнесов вам недоступны.</div><div style="margin-top:13px" class="small muted">Роль в компании: <b>'+esc(currentMembership.role)+'</b></div></div></div></div>';
+  }
+  function bindPageEvents(){
+    document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>goPage(b.dataset.goto)));
+    document.querySelectorAll("[data-status-id]").forEach(s=>s.addEventListener("change",()=>updateBookingStatus(s.dataset.statusId,s.value)));
+    const bookingSearch=$("bookingSearch");if(bookingSearch)bookingSearch.addEventListener("input",()=>filterTable("bookingsTableBody",bookingSearch.value));
+    const clientSearch=$("clientSearch");if(clientSearch)clientSearch.addEventListener("input",()=>filterTable("clientsTableBody",clientSearch.value));
+    const serviceForm=$("serviceForm");if(serviceForm)serviceForm.addEventListener("submit",addService);
+    document.querySelectorAll("[data-edit-service]").forEach(b=>b.addEventListener("click",()=>editService(b.dataset.editService)));
+    document.querySelectorAll("[data-delete-service]").forEach(b=>b.addEventListener("click",()=>deleteService(b.dataset.deleteService)));
+    const scheduleForm=$("scheduleForm");if(scheduleForm)scheduleForm.addEventListener("submit",saveSchedule);
+    const businessForm=$("businessForm");if(businessForm)businessForm.addEventListener("submit",saveBusiness);
+    const copy=$("copyBookingLink");if(copy)copy.addEventListener("click",()=>copyText("https://t.me/"+BOT_USERNAME+"?start=b_"+currentBusiness.public_slug));
+    const gen=$("generateLinkCode");if(gen)gen.addEventListener("click",generateTelegramCode);
+    const refresh=$("refreshConnection");if(refresh)refresh.addEventListener("click",refreshTelegramConnection);
+  }
+  function filterTable(id,query){const q=query.trim().toLowerCase();$(id).querySelectorAll("tr").forEach(tr=>tr.classList.toggle("hidden",q&&!tr.textContent.toLowerCase().includes(q)));}
+  async function updateBookingStatus(id,status){
+    const {error}=await supabase.from("bookings").update({status}).eq("id",id).eq("business_id",currentBusiness.id);
+    if(error){showToast("Не удалось изменить статус: "+error.message);return;}
+    await loadData();renderPage();showToast("Статус заявки обновлён");
+  }
+  async function addService(event){
+    event.preventDefault();const name=$("serviceName").value.trim();const duration=Number($("serviceDuration").value);
+    if(!name||!Number.isInteger(duration)||duration<5||duration>1440){showToast("Проверьте название и длительность услуги");return;}
+    const {error}=await supabase.from("services").insert({business_id:currentBusiness.id,name,duration_minutes:duration,sort_order:services.length,is_active:true});
+    if(error){showToast("Не удалось добавить услугу: "+error.message);return;}
+    await loadData();renderPage();showToast("Услуга добавлена");
+  }
+  async function editService(id){
+    const item=services.find(s=>String(s.id)===String(id));if(!item)return;
+    const name=prompt("Название услуги",item.name);if(name===null)return;
+    const durationRaw=prompt("Продолжительность в минутах",String(item.duration_minutes));if(durationRaw===null)return;
+    const duration=Number(durationRaw);if(!name.trim()||!Number.isInteger(duration)||duration<5||duration>1440){showToast("Проверьте данные услуги");return;}
+    const {error}=await supabase.from("services").update({name:name.trim(),duration_minutes:duration}).eq("id",id).eq("business_id",currentBusiness.id);
+    if(error){showToast("Не удалось изменить услугу: "+error.message);return;}
+    await loadData();renderPage();showToast("Услуга обновлена");
+  }
+  async function deleteService(id){
+    const item=services.find(s=>String(s.id)===String(id));if(!item||!confirm('Удалить услугу "'+item.name+'"?'))return;
+    const {error}=await supabase.from("services").delete().eq("id",id).eq("business_id",currentBusiness.id);
+    if(error){showToast("Не удалось удалить услугу: "+error.message);return;}
+    await loadData();renderPage();showToast("Услуга удалена");
+  }
+  async function saveSchedule(event){
+    event.preventDefault();const days=[...document.querySelectorAll('input[name="openDay"]:checked')].map(x=>Number(x.value));
+    const timeSlots=[...new Set($("scheduleTimes").value.split(/[;,\s]+/).map(x=>x.trim()).filter(Boolean))].sort();
+    const daysAhead=Number($("scheduleDaysAhead").value);const timezone=$("scheduleTimezone").value.trim();
+    if(!days.length){showToast("Выберите хотя бы один рабочий день");return;}
+    if(!timeSlots.length||timeSlots.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))){showToast("Введите время в формате ЧЧ:ММ через запятую");return;}
+    if(!Number.isInteger(daysAhead)||daysAhead<1||daysAhead>60||!timezone){showToast("Проверьте период записи и часовой пояс");return;}
+    const {error}=await supabase.from("businesses").update({open_days:days,time_slots:timeSlots,days_ahead:daysAhead,timezone}).eq("id",currentBusiness.id);
+    if(error){showToast("Не удалось сохранить расписание: "+error.message);return;}
+    currentBusiness={...currentBusiness,open_days:days,time_slots:timeSlots,days_ahead:daysAhead,timezone};
+    renderPage();showToast("Расписание сохранено");
+  }
+  async function saveBusiness(event){
+    event.preventDefault();const name=$("businessName").value.trim();const welcome=$("businessWelcome").value.trim();
+    if(name.length<2){showToast("Название должно содержать хотя бы 2 символа");return;}
+    const {error}=await supabase.from("businesses").update({name,welcome_text:welcome}).eq("id",currentBusiness.id);
+    if(error){showToast("Не удалось сохранить бизнес: "+error.message);return;}
+    currentBusiness={...currentBusiness,name,welcome_text:welcome};$("topBusinessName").textContent=name;renderPage();showToast("Данные бизнеса сохранены");
+  }
+  async function copyText(value){try{await navigator.clipboard.writeText(value);showToast("Ссылка скопирована");}catch(e){showToast("Не удалось скопировать. Выделите ссылку вручную.");}}
+  async function generateTelegramCode(){
+    const button=$("generateLinkCode");button.disabled=true;button.textContent="Создаём код…";
+    try{
+      const {data,error}=await supabase.rpc("generate_telegram_link_code",{p_business_id:currentBusiness.id});
+      if(error)throw error;
+      const code=data.code;const deepLink="https://t.me/"+BOT_USERNAME+"?start=c_"+encodeURIComponent(code);
+      $("codeResult").innerHTML='<div class="code-box"><div class="eyebrow" style="color:#9eafcb">ВАШ ОДНОРАЗОВЫЙ КОД</div><div class="code-value">'+esc(code)+'</div><div class="small" style="color:#afbed3">Действует 10 минут · можно использовать один раз</div><div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn btn-light" id="copyCode">Копировать код</button><a class="btn btn-primary" href="'+esc(deepLink)+'" target="_blank" rel="noopener">Открыть Telegram ↗</a></div></div>';
+      $("copyCode").addEventListener("click",()=>copyText(code));
+      button.textContent="Создать новый код";
+    }catch(error){showToast("Не удалось создать код: "+error.message);button.textContent="Подключить Telegram";}
+    finally{button.disabled=false;}
+  }
+  async function refreshTelegramConnection(){
+    try{await getMemberships();currentMembership=memberships.find(m=>m.business_id===currentBusiness.id);renderPage();showToast(currentMembership&&currentMembership.telegram_user_id?"Telegram подключён":"Подключение пока не подтверждено");}
+    catch(e){showToast(e.message);}
+  }
+  async function createWorkspaceFromSetup(event){
+    event.preventDefault();const name=$("setupName").value.trim();const tz=$("setupTimezone").value.trim();
+    if(name.length<2){showBox("setupError","Введите название компании.");return;}
+    hideBox("setupError");
+    const button=$("setupForm").querySelector("button[type=submit]");button.disabled=true;button.textContent="Создаём…";
+    try{await createBusiness(name,tz);await loadWorkspace();showToast("Компания создана");}
+    catch(error){showBox("setupError",error.message||"Не удалось создать компанию");}
+    finally{button.disabled=false;button.textContent="Создать бизнес";}
+  }
+  async function submitAuth(event){
+    event.preventDefault();hideBox("authError");
+    const email=$("authEmail").value.trim();const password=$("authPassword").value;
+    const button=$("authSubmit");button.disabled=true;button.textContent="Проверяем…";
+    try{
+      if(authMode==="register"){
+        const name=$("registerBusiness").value.trim();
+        if(name.length<2)throw new Error("Введите название бизнеса.");
+        localStorage.setItem("bookingos.pendingBusinessName",name);
+        const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin}});
+        if(error)throw error;
+        if(data.session){await enterPortal(data.session);}
+        else{showBox("authError","Аккаунт создан. Проверьте почту и подтвердите адрес, затем войдите — мы сохраним название бизнеса для настройки.");}
+      }else{
+        const {data,error}=await supabase.auth.signInWithPassword({email,password});
+        if(error)throw error;
+        await enterPortal(data.session);
+      }
+    }catch(error){showBox("authError",error.message||"Не удалось выполнить вход");}
+    finally{button.disabled=false;button.textContent=authMode==="login"?"Войти в кабинет":"Создать аккаунт";}
+  }
+  function setAuthMode(mode){
+    authMode=mode;const registering=mode==="register";
+    $("loginTab").classList.toggle("active",!registering);$("registerTab").classList.toggle("active",registering);
+    $("authTitle").textContent=registering?"Создайте аккаунт":"С возвращением";
+    $("authSubtitle").textContent=registering?"Зарегистрируйте компанию и получите личный кабинет.":"Войдите, чтобы открыть личный кабинет вашей компании.";
+    $("registerBusinessField").classList.toggle("hidden",!registering);
+    $("authSubmit").textContent=registering?"Создать аккаунт":"Войти в кабинет";
+    $("authPassword").autocomplete=registering?"new-password":"current-password";
+    hideBox("authError");
+  }
+  async function logout(){closeRealtime();await supabase.auth.signOut();localStorage.removeItem("bookingos.businessId");await showAuth();}
+  document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>goPage(b.dataset.page)));
+  $("businessSelect").addEventListener("change",e=>switchBusiness(e.target.value));
+  $("loginTab").addEventListener("click",()=>setAuthMode("login"));
+  $("registerTab").addEventListener("click",()=>setAuthMode("register"));
+  $("authForm").addEventListener("submit",submitAuth);
+  $("setupForm").addEventListener("submit",createWorkspaceFromSetup);
+  $("setupLogout").addEventListener("click",logout);$("logoutBtn").addEventListener("click",logout);$("topLogout").addEventListener("click",logout);
+
+  supabase.auth.onAuthStateChange((event,session)=>{
+    if(session&&session.user){if(!currentUser||currentUser.id!==session.user.id)enterPortal(session);}
+    else if(event==="SIGNED_OUT"){showAuth();}
+  });
+  (async function init(){
+    try{
+      const {data,error}=await supabase.auth.getSession();if(error)throw error;
+      if(data.session)await enterPortal(data.session);else await showAuth();
+    }catch(error){showBox("authError",error.message||"Не удалось подключиться к сервису авторизации");}
+  })();
+})();
+</script>
+</body>
+</html>
