@@ -277,37 +277,374 @@
     @media(prefers-reduced-motion:reduce){
       *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
     }
+
+    /* BookingOS: premium deep-blue / aqua direction inspired by the supplied reference.
+       The dashboard and auth flows retain their existing IDs and JavaScript behavior. */
+    :root{
+      --ink:#153248;--muted:#758b98;--line:#dcebf0;--bg:#f2f8fa;--nav:#082a40;
+      --blue:#13aebc;--blue2:#e2f7f8;--green:#149477;--red:#cf5964;--amber:#b77815;
+      --white:#fff;--shadow:0 16px 42px rgba(8,42,64,.08)
+    }
+    body{background:#f1f8fa;color:#153248;font-family:"DM Sans",sans-serif}
+    .brand-mark{background:linear-gradient(145deg,#9af0e8,#26b9bf 55%,#0b849c);color:#082d43;box-shadow:0 8px 20px rgba(31,184,190,.25)}
+    .btn-primary{background:linear-gradient(135deg,#29c9ca,#0e9fb7);color:#062d43;box-shadow:0 8px 18px rgba(17,174,188,.22)}
+    .btn-primary:hover{background:linear-gradient(135deg,#56d8d1,#12a8bf);box-shadow:0 10px 24px rgba(17,174,188,.28)}
+    .btn-light{background:#edf7f8;color:#28495a;border:1px solid #dcecef}
+    .btn-light:hover{background:#e2f2f4}
+    .input,.field input,.field textarea,.field select,.search{border-color:#dbe9ed;background:#fbfeff;border-radius:12px}
+    .input:focus,.field input:focus,.field textarea:focus,.field select:focus,.search:focus{border-color:#70cbd0;box-shadow:0 0 0 4px rgba(19,174,188,.11)}
+    .auth-page:not(.landing-page){background:linear-gradient(135deg,#f3fafb,#eaf5f7)}
+    .app-shell{grid-template-columns:258px minmax(0,1fr);background:#f2f8fa}
+    .sidebar{
+      background:
+        radial-gradient(ellipse at 2% 0%,rgba(61,188,192,.18),transparent 30%),
+        linear-gradient(180deg,#0b3048 0%,#08283e 58%,#071f33 100%);
+      box-shadow:10px 0 35px rgba(7,31,51,.08)
+    }
+    .sidebar .brand-mark{background:linear-gradient(145deg,#a4f3ea,#26bdc2 55%,#0f8297);color:#073049}
+    .nav button{color:#b4cad3}
+    .nav button:hover{background:rgba(255,255,255,.075);color:#fff}
+    .nav button.active{background:linear-gradient(100deg,rgba(43,194,197,.25),rgba(43,194,197,.09));box-shadow:inset 3px 0 #75e1d8,0 5px 16px rgba(0,0,0,.08)}
+    .nav button.active .nav-ico,.nav-ico{color:#8ed7d8}
+    .side-label{color:#7fa8b4}
+    .topbar{background:rgba(255,255,255,.92);border-bottom-color:#dfedf0;box-shadow:0 5px 20px rgba(8,42,64,.025)}
+    .topbar h1{color:#16364b}
+    .business-select{border-color:#dcebef;background:#fbfeff}
+    .content{max-width:1500px}
+    .page-head h2{color:#15364b}
+    .page-head .eyebrow{color:#4b9da7}
+    .card{border-color:#dfedf0;background:rgba(255,255,255,.97);box-shadow:0 7px 24px rgba(8,42,64,.035),0 1px 2px rgba(8,42,64,.025)}
+    .card:hover{border-color:#cae3e7;box-shadow:0 12px 30px rgba(8,42,64,.065)}
+    .stat-card:after{background:linear-gradient(135deg,rgba(39,194,193,.12),rgba(39,194,193,.015))}
+    .stat-icon,.service-icon{background:linear-gradient(145deg,#e7fafa,#dcf3f4);color:#168d9e}
+    .stat-value{color:#13364b}
+    .time-box{border:1px solid #d6eff0;background:#ebf9f9;color:#168d9e}
+    .bar{background:linear-gradient(180deg,#78ded6 0%,#11a9b5 100%);box-shadow:0 4px 10px rgba(19,174,188,.12)}
+    .pill-blue{background:#e3f7f8;color:#16899a}
+    .pill-green{background:#e9f8f2;color:#188259}
+    .table th{background:#f5fbfc;color:#72909b;border-bottom-color:#e4f0f2}
+    .table td{border-bottom-color:#edf4f5;color:#536d79}
+    .table strong{color:#234457}
+    .table tbody tr:hover{background:#f8fcfd}
+    .status-select{border-color:#dcebef;background:#fbfeff}
+    .service-item{border-color:#e6f0f2;background:#fbfeff}
+    .service-item:hover{border-color:#cfe8e9}
+    .icon-btn:hover{color:#148e9c;border-color:#b9e2e4;background:#f0fbfb}
+    .day-check span{border-color:#dcebef;background:#fbfeff}
+    .day-check input:checked+span{background:#e4f8f8;border-color:#79cdd0;color:#168d9c}
+    .link-row{border-color:#dcecef;background:#f7fcfd}
+    .link-row code{color:#426372}
+    .toast{background:#082a40;border:1px solid rgba(255,255,255,.12)}
+    .notice{background:#eff9fa;border-color:#d9eff0;color:#52727e}
+    .code-box{background:linear-gradient(135deg,#0d3a52,#08263b)}
+    
+    /* Landing page */
+    .landing-page.auth-page{
+      display:grid;grid-template-columns:minmax(0,1.04fr) minmax(420px,.96fr);
+      grid-template-rows:76px minmax(610px,auto) auto auto;
+      min-height:100vh;background:#f4fafb
+    }
+    .landing-nav{
+      grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:space-between;
+      gap:22px;padding:0 clamp(22px,5.2vw,78px);background:#082b42;color:#fff;
+      border-bottom:1px solid rgba(255,255,255,.09);position:relative;z-index:3
+    }
+    .landing-nav .brand{color:#fff;font-size:19px}
+    .landing-nav .brand-mark{width:38px;height:38px;border-radius:13px}
+    .landing-menu{display:flex;align-items:center;gap:clamp(18px,3vw,42px);margin-left:auto;margin-right:20px}
+    .landing-menu a{color:#c3d9e1;text-decoration:none;font-size:12px;font-weight:600;transition:color .18s}
+    .landing-menu a:hover{color:#8de9e1}
+    .landing-nav-cta,.hero-primary,.how-cta{
+      display:inline-flex;align-items:center;justify-content:center;gap:15px;text-decoration:none;
+      border-radius:999px;background:linear-gradient(135deg,#a1f2e7,#58d3d0);
+      color:#073149;font-size:12px;font-weight:800;padding:12px 18px;
+      box-shadow:0 7px 18px rgba(49,205,199,.18);transition:transform .18s,box-shadow .18s
+    }
+    .landing-nav-cta:hover,.hero-primary:hover,.how-cta:hover{transform:translateY(-2px);box-shadow:0 11px 24px rgba(49,205,199,.25)}
+    .landing-nav-cta span,.hero-primary span,.how-cta span{font-size:17px;line-height:10px}
+    .landing-page .auth-art{
+      grid-column:1;grid-row:2;min-height:610px;padding:clamp(42px,5.2vw,76px);
+      display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;
+      background:
+        radial-gradient(ellipse at 78% 27%,rgba(46,189,193,.26),transparent 32%),
+        radial-gradient(ellipse at 10% 100%,rgba(38,110,139,.42),transparent 55%),
+        linear-gradient(140deg,#08263c 0%,#073c59 58%,#0b5365 100%);
+      color:#fff
+    }
+    .landing-page .auth-art:before{
+      content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+      background:
+        radial-gradient(circle at 76% 34%,rgba(141,239,229,.13),transparent 2px),
+        radial-gradient(ellipse at 70% 80%,rgba(70,206,201,.12),transparent 34%),
+        linear-gradient(115deg,transparent 0 54%,rgba(255,255,255,.035) 54.2%,transparent 54.5%),
+        linear-gradient(25deg,transparent 0 70%,rgba(255,255,255,.035) 70.2%,transparent 70.5%);
+    }
+    .landing-page .auth-art:after{
+      content:"";position:absolute;left:0;right:0;bottom:0;height:35%;z-index:0;pointer-events:none;
+      opacity:.65;clip-path:polygon(0 61%,12% 35%,22% 55%,39% 11%,55% 61%,72% 25%,86% 54%,100% 20%,100% 100%,0 100%);
+      background:linear-gradient(180deg,rgba(26,107,132,.35),rgba(3,28,46,.9))
+    }
+    .art-copy{position:relative;z-index:2;max-width:610px;margin:0}
+    .art-copy .eyebrow{color:#b2e9e6;display:flex;align-items:center;gap:9px;letter-spacing:.17em;font-size:9px}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:#75e5d7;box-shadow:0 0 12px #75e5d7}
+    .art-copy h1{font:800 clamp(42px,5vw,68px)/1.02 Manrope,sans-serif;letter-spacing:-.07em;margin:23px 0 18px;color:#fff}
+    .art-copy h1 span{color:#8ce4df}
+    .art-copy p{font-size:15px;line-height:1.75;color:#c1d9e0;max-width:490px}
+    .hero-actions{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-top:27px}
+    .hero-primary{padding:14px 20px}
+    .hero-secondary{display:inline-flex;align-items:center;gap:10px;padding:13px 17px;border:1px solid rgba(180,230,232,.28);border-radius:999px;color:#d9eeee;text-decoration:none;font-size:12px;font-weight:700;transition:.18s}
+    .hero-secondary:hover{background:rgba(255,255,255,.08);border-color:rgba(180,230,232,.52)}
+    .art-kpis{gap:0;margin-top:40px;padding-top:22px;border-top:1px solid rgba(193,225,230,.18);max-width:520px}
+    .art-kpis>div{padding-right:22px;margin-right:22px;border-right:1px solid rgba(193,225,230,.18)}
+    .art-kpis>div:last-child{border:0;margin-right:0}
+    .art-kpis strong{font:800 21px Manrope;color:#f4ffff}
+    .art-kpis span{display:block;color:#abc8d0;font-size:10px;margin-top:4px;line-height:1.35}
+    .hero-footnote{position:relative;z-index:2;color:#789eac;font-size:9px;line-height:1.4;margin-top:14px;max-width:500px}
+    .hero-orbit{position:absolute;border:1px solid rgba(142,231,225,.12);border-radius:50%;pointer-events:none}
+    .orbit-one{width:390px;height:390px;right:-110px;top:80px;box-shadow:0 0 0 35px rgba(142,231,225,.025),0 0 0 70px rgba(142,231,225,.018)}
+    .orbit-two{width:230px;height:230px;right:-32px;top:160px;border-color:rgba(142,231,225,.18)}
+    .mountain-glow{position:absolute;width:420px;height:210px;right:-10px;bottom:0;pointer-events:none;background:radial-gradient(ellipse at 60% 100%,rgba(74,204,192,.25),transparent 65%);z-index:1}
+    .landing-page .auth-content{
+      grid-column:2;grid-row:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:clamp(30px,5vw,70px);gap:18px;position:relative;overflow:hidden;
+      background:linear-gradient(145deg,#0b344b 0%,#082b42 62%,#071f35 100%)
+    }
+    .landing-page .auth-content:before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;border:1px solid rgba(120,226,218,.08);right:-235px;top:-180px;box-shadow:0 0 0 40px rgba(120,226,218,.025),0 0 0 80px rgba(120,226,218,.018)}
+    .landing-page .auth-card{
+      width:min(470px,100%);padding:clamp(27px,3vw,39px);position:relative;z-index:1;
+      background:rgba(249,254,255,.97);border:1px solid rgba(223,244,245,.75);
+      border-radius:24px;box-shadow:0 28px 75px rgba(0,15,28,.24),0 4px 14px rgba(0,15,28,.10)
+    }
+    .auth-card-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:32px}
+    .auth-card-top .brand{font-size:17px;color:#173b50}
+    .auth-card-top .brand-mark{width:34px;height:34px;border-radius:11px}
+    .secure-mark{font-size:9px;color:#4b9697;font-weight:800;letter-spacing:.04em}
+    .auth-card-eyebrow{font-size:9px;font-weight:800;letter-spacing:.15em;color:#57979c;margin-bottom:10px}
+    .landing-page .auth-card h2{font:800 clamp(25px,2.4vw,31px)/1.13 Manrope,sans-serif;letter-spacing:-.055em;color:#16384d;margin:0 0 10px}
+    .landing-page .auth-card>p{font-size:12px;line-height:1.7;color:#718794;margin-bottom:19px}
+    .landing-page .auth-card .notice{
+      position:relative;padding:14px 15px 14px 42px;border-radius:13px;background:#eff8f8;
+      border:1px solid #dceff0;color:#54727e;font-size:11px;line-height:1.8;margin:0 0 18px
+    }
+    .landing-page .auth-card .notice>b{display:block;color:#25495b;margin-bottom:5px;font-size:11px}
+    .landing-page .auth-card .notice>span{display:inline-block;color:#159ca7;font-size:9px;font-weight:800;min-width:24px}
+    .landing-page .auth-card .notice a{color:#0e929f;font-weight:800;text-decoration:none}
+    .landing-page .auth-card .notice a:hover{text-decoration:underline}
+    .landing-page .auth-card .field{margin:0 0 12px;gap:8px}
+    .landing-page .auth-card .field label{font-size:9px;letter-spacing:.13em;color:#5d7a86}
+    .landing-page .auth-card .field input{background:#fff;border:1px solid #d7e8eb;border-radius:12px;padding:14px 13px;color:#12394e}
+    .landing-page .auth-card .btn-primary{min-height:48px;color:#07354a}
+    .auth-caption{display:flex;align-items:flex-start;gap:8px;text-align:left!important;line-height:1.55;color:#84969e!important;font-size:10px;margin-top:17px!important}
+    .lock-symbol{color:#279da5;font-size:13px}
+    .auth-side-note{display:flex;align-items:center;gap:12px;color:#8ab9bf;position:relative;z-index:1;font-size:10px}
+    .auth-side-note i{width:3px;height:3px;border-radius:50%;background:#68cfc9}
+    .landing-features{
+      grid-column:1/-1;grid-row:3;padding:66px clamp(22px,5.2vw,78px) 72px;
+      background:linear-gradient(180deg,#f7fcfd,#edf7f8)
+    }
+    .landing-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:35px;margin:0 auto 28px;max-width:1320px}
+    .landing-section-heading .eyebrow,.landing-how .eyebrow{font-size:9px;letter-spacing:.18em;color:#5e9ba3;font-weight:800;margin-bottom:12px}
+    .landing-section-heading h2,.how-copy h2{font:800 clamp(28px,3.3vw,42px)/1.08 Manrope,sans-serif;letter-spacing:-.06em;color:#15364b;margin:0}
+    .landing-section-heading h2 span{color:#168e9b}
+    .landing-section-heading>p{max-width:390px;color:#7a929d;font-size:12px;line-height:1.8;margin:0 0 3px}
+    .landing-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;max-width:1320px;margin:0 auto}
+    .landing-feature-card{
+      min-height:188px;padding:22px 20px 19px;position:relative;overflow:hidden;
+      border:1px solid #dfedef;border-radius:17px;background:linear-gradient(150deg,#fff,#f3fafb);
+      box-shadow:0 7px 22px rgba(13,69,87,.035);transition:transform .2s,box-shadow .2s,border-color .2s
+    }
+    .landing-feature-card:hover{transform:translateY(-4px);border-color:#bfe4e5;box-shadow:0 14px 28px rgba(13,69,87,.08)}
+    .feature-symbol{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#d9f6f3,#e5f4fa);color:#138b99;font-size:23px;margin-bottom:20px}
+    .landing-feature-card h3{margin:0 0 8px;color:#193e51;font:800 15px Manrope,sans-serif;letter-spacing:-.03em}
+    .landing-feature-card p{margin:0;color:#78909a;font-size:11px;line-height:1.65;max-width:230px}
+    .feature-arrow{position:absolute;right:17px;bottom:15px;width:25px;height:25px;display:grid;place-items:center;border:1px solid #d7eaeb;border-radius:50%;color:#208f99;font-size:13px}
+    .landing-how{
+      grid-column:1/-1;grid-row:4;display:grid;grid-template-columns:1fr 1fr;gap:60px;
+      padding:66px clamp(22px,5.2vw,78px);background:linear-gradient(120deg,#0a2d45,#0c4057 68%,#0a334b);color:#fff
+    }
+    .landing-how .eyebrow{color:#86d9d3}
+    .how-copy h2{color:#f5ffff}
+    .how-copy>p{color:#b3cbd2;max-width:430px;font-size:12px;line-height:1.8;margin:15px 0 24px}
+    .how-cta{padding:12px 18px}
+    .how-steps{display:grid;align-content:center;gap:0}
+    .how-step{display:flex;gap:19px;padding:17px 0;border-bottom:1px solid rgba(206,239,238,.14)}
+    .how-step:last-child{border:0}
+    .how-step>span{font:800 12px Manrope;color:#82ded7;padding-top:2px}
+    .how-step strong{font:800 14px Manrope;color:#f3ffff}
+    .how-step p{margin:5px 0 0;color:#a8c3cc;font-size:11px}
+    .landing-footer{grid-column:1/-1;grid-row:5;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px clamp(22px,5.2vw,78px);background:#f8fcfd;color:#8499a3;font-size:10px}
+    .landing-footer .brand{font-size:15px;color:#183d50}
+    .landing-footer .brand-mark{width:30px;height:30px;border-radius:10px;font-size:14px}
+    .landing-footer a{color:#168e9b;text-decoration:none;font-weight:800}
+    .landing-footer a:hover{text-decoration:underline}
+
+    @media(max-width:1050px){
+      .landing-page.auth-page{grid-template-columns:minmax(0,1fr) minmax(380px,.92fr)}
+      .landing-page .auth-art{padding:38px}
+      .art-copy h1{font-size:clamp(39px,5vw,58px)}
+      .landing-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .landing-how{gap:35px}
+    }
+    @media(max-width:760px){
+      .landing-page.auth-page{display:grid;grid-template-columns:1fr;grid-template-rows:64px auto auto auto auto;min-height:100vh}
+      .landing-nav{grid-column:1;grid-row:1;padding:0 16px;gap:10px}
+      .landing-nav .brand{font-size:16px}
+      .landing-nav .brand-mark{width:32px;height:32px}
+      .landing-menu{display:none}
+      .landing-nav-cta{padding:10px 13px;font-size:10px;gap:8px}
+      .landing-page .auth-art{grid-column:1;grid-row:2;min-height:unset;padding:45px 22px 35px}
+      .art-copy h1{font-size:clamp(39px,11vw,56px);margin:18px 0 14px}
+      .art-copy p{font-size:13px;max-width:430px}
+      .hero-actions{margin-top:21px;gap:9px}
+      .hero-primary,.hero-secondary{padding:12px 14px;font-size:10px}
+      .art-kpis{margin-top:28px;padding-top:17px}
+      .art-kpis>div{padding-right:11px;margin-right:11px}
+      .art-kpis strong{font-size:18px}
+      .art-kpis span{font-size:9px}
+      .hero-footnote{font-size:8px}
+      .orbit-one{width:240px;height:240px;right:-135px;top:35px}
+      .orbit-two{width:155px;height:155px;right:-80px;top:80px}
+      .landing-page .auth-content{grid-column:1;grid-row:3;padding:30px 16px 32px;gap:13px}
+      .landing-page .auth-card{padding:25px 20px;border-radius:20px}
+      .auth-card-top{margin-bottom:25px}
+      .landing-page .auth-card h2{font-size:25px}
+      .landing-features{grid-column:1;grid-row:4;padding:44px 16px 48px}
+      .landing-section-heading{display:block;margin-bottom:22px}
+      .landing-section-heading>p{margin-top:13px}
+      .landing-section-heading h2,.how-copy h2{font-size:30px}
+      .landing-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      .landing-feature-card{min-height:175px;padding:16px 14px}
+      .feature-symbol{margin-bottom:15px;width:37px;height:37px}
+      .landing-feature-card h3{font-size:13px}
+      .landing-feature-card p{font-size:10px}
+      .landing-how{grid-column:1;grid-row:5;grid-template-columns:1fr;gap:24px;padding:44px 20px}
+      .landing-footer{grid-column:1;grid-row:6;flex-wrap:wrap;padding:18px 16px}
+      .landing-footer>span{order:3;flex-basis:100%}
+      .app-shell{display:block}
+      .sidebar{min-height:auto;padding:10px 13px 11px;position:sticky;top:0;z-index:20;background:linear-gradient(105deg,#0b3048,#0b4054);box-shadow:0 8px 24px rgba(7,31,51,.18)}
+      .sidebar .brand{padding:0 4px 9px;font-size:16px}
+      .sidebar .brand-mark{width:32px;height:32px;border-radius:11px}
+      .nav{gap:5px;padding-bottom:1px}
+      .nav button{min-height:36px;padding:8px 11px;border-radius:10px;font-size:11px}
+      .nav button.active{box-shadow:inset 0 -2px #82e1d8;background:rgba(80,211,206,.17)}
+      .nav button:hover{transform:none}
+      .topbar{height:66px;padding:0 14px;gap:8px}
+      .topbar h1{font-size:16px;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .content{padding:21px 14px 40px}
+      .grid-stats{gap:10px}
+      .stat-card{min-height:128px;padding:14px}
+      .stat-value{font-size:26px}
+      .card{padding:15px;border-radius:15px}
+      .layout-two{grid-template-columns:1fr;gap:13px}
+      .service-grid{grid-template-columns:1fr}
+      .page-head{align-items:flex-start;flex-direction:column}
+      .form-grid{grid-template-columns:1fr}
+      .days{gap:4px}
+      .day-check span{font-size:10px;padding:10px 1px}
+      .search{max-width:100%;width:58%}
+      .link-row{align-items:stretch;flex-wrap:wrap}
+      .link-row code{width:100%;flex-basis:100%}
+      .link-row .btn{width:100%}
+    }
+    @media(max-width:390px){
+      .landing-nav-cta{font-size:9px;padding:9px 10px}
+      .landing-nav .brand{gap:8px}
+      .landing-feature-grid{grid-template-columns:1fr 1fr}
+      .art-kpis>div{padding-right:7px;margin-right:7px}
+      .art-kpis span{max-width:85px}
+      .landing-footer .brand{font-size:13px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+    }
 </style>
 </head>
 <body>
 
-  <section id="authView" class="auth-page">
+  <section id="authView" class="auth-page landing-page">
+    <header class="landing-nav">
+      <div class="brand"><div class="brand-mark">B</div><span>BookingOS</span></div>
+      <nav class="landing-menu" aria-label="Основная навигация">
+        <a href="#landing-features">Возможности</a>
+        <a href="#landing-how">Как это работает</a>
+        <a href="https://t.me/demobot123_bot" target="_blank" rel="noopener">Telegram</a>
+      </nav>
+      <a class="landing-nav-cta" href="#authForm">Подключить бизнес <span>→</span></a>
+    </header>
+
     <div class="auth-art">
-      <div class="brand"><div class="brand-mark">B</div>BookingOS</div>
       <div class="art-copy">
-        <div class="eyebrow">ПЛАТФОРМА ДЛЯ БИЗНЕСА</div>
-        <h1>Ваш бизнес.<br>Ваши записи.<br>Всё под контролем.</h1>
-        <p>Подключите личный кабинет прямо через Telegram. Без электронной почты, пароля и отдельной регистрации.</p>
-        <div class="art-kpis"><div><strong>1</strong><span>код подключения</span></div><div><strong>10 мин</strong><span>срок действия</span></div><div><strong>0</strong><span>писем для входа</span></div></div>
+        <div class="eyebrow"><span class="live-dot"></span> ПЛАТФОРМА ДЛЯ УПРАВЛЕНИЯ ЗАПИСЯМИ</div>
+        <h1>Ваш бизнес.<br><span>Ваше время.</span><br>Всё под контролем.</h1>
+        <p>Принимайте онлайн-записи через Telegram, управляйте расписанием и следите за заявками в одном удобном кабинете.</p>
+        <div class="hero-actions">
+          <a class="hero-primary" href="#authForm">Подключить бизнес <span>→</span></a>
+          <a class="hero-secondary" href="#landing-features">Изучить возможности <span>↓</span></a>
+        </div>
+        <div class="art-kpis">
+          <div><strong>01</strong><span>ссылка для записи</span></div>
+          <div><strong>24/7*</strong><span>клиент выбирает время</span></div>
+          <div><strong>1</strong><span>кабинет для заявок</span></div>
+        </div>
+        <div class="hero-footnote">*Клиенты могут отправлять заявки в любое время. Доступность самого сервиса зависит от его тарифа и состояния платформы.</div>
       </div>
-      <div class="small" style="color:#8193ad">BookingOS · система управления записями</div>
+      <div class="hero-orbit orbit-one"></div>
+      <div class="hero-orbit orbit-two"></div>
+      <div class="mountain-glow"></div>
+      <div class="hero-preview" aria-hidden="true">
+        <div class="preview-head"><div><span class="preview-kicker">BOOKINGOS OVERVIEW</span><strong>Рабочее пространство</strong></div><span class="preview-status"><i></i> Онлайн</span></div>
+        <div class="preview-metrics">
+          <div><span>Новые заявки</span><strong>—</strong><small>Поступают в кабинет</small></div>
+          <div><span>Клиенты</span><strong>—</strong><small>История обращений</small></div>
+        </div>
+        <div class="preview-chart">
+          <div class="chart-lines"><i></i><i></i><i></i></div>
+          <svg viewBox="0 0 360 94" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="previewLine" x1="0" x2="1"><stop offset="0" stop-color="#7ce7e2"/><stop offset="1" stop-color="#b5fbf4"/></linearGradient><linearGradient id="previewFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6ce1de" stop-opacity=".24"/><stop offset="1" stop-color="#6ce1de" stop-opacity="0"/></linearGradient></defs><path d="M0 72 C28 68 34 36 66 44 S105 69 132 51 S172 16 198 30 S236 62 262 45 S307 10 332 23 S347 18 360 8 L360 94 L0 94Z" fill="url(#previewFill)"/><path d="M0 72 C28 68 34 36 66 44 S105 69 132 51 S172 16 198 30 S236 62 262 45 S307 10 332 23 S347 18 360 8" fill="none" stroke="url(#previewLine)" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <div class="preview-bottom"><span>Онлайн-запись</span><span>Telegram</span><span>Аналитика</span></div>
+      </div>
     </div>
+
     <div class="auth-content">
       <div class="auth-card">
-        <div class="brand"><div class="brand-mark">B</div>BookingOS</div>
-        <h2 id="authTitle">Откройте личный кабинет</h2>
-        <p id="authSubtitle">Получите одноразовый код у нашего Telegram-бота и введите его ниже. Кабинет и привязка Telegram создадутся автоматически.</p>
-        <div class="notice">1. Откройте <a href="https://t.me/demobot123_bot" target="_blank" rel="noopener">Telegram-бота</a>.<br>2. Отправьте команду <b>/cabinet</b>.<br>3. Напишите название компании и скопируйте код из ответа бота.</div>
+        <div class="auth-card-top"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><span class="secure-mark">● защищённый доступ</span></div>
+        <div class="auth-card-eyebrow">ЛИЧНЫЙ КАБИНЕТ ВЛАДЕЛЬЦА</div>
+        <h2 id="authTitle">Начните управлять записями</h2>
+        <p id="authSubtitle">Получите одноразовый код у нашего Telegram-бота. Кабинет и привязка вашего Telegram создадутся автоматически.</p>
+        <div class="notice"><b>Как подключиться</b><span>01</span> Откройте <a href="https://t.me/demobot123_bot" target="_blank" rel="noopener">Telegram-бота</a>.<br><span>02</span> Отправьте команду <b>/cabinet</b>.<br><span>03</span> Напишите название компании и скопируйте код из ответа бота.</div>
         <div id="authError" class="error hidden"></div>
         <form id="authForm">
-          <div class="field"><label for="authCode">Одноразовый код</label><input id="authCode" type="text" minlength="12" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="Например, 7KDM4QW8P2RX" required style="text-transform:uppercase;letter-spacing:.14em;font-weight:800;text-align:center;font-size:19px"></div>
-          <button id="authSubmit" class="btn btn-primary" type="submit" style="width:100%;margin-top:7px">Создать и открыть кабинет</button>
+          <div class="field"><label for="authCode">ОДНОРАЗОВЫЙ КОД</label><input id="authCode" type="text" minlength="12" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="Например, 7KDM4QW8P2RX" required style="text-transform:uppercase;letter-spacing:.14em;font-weight:800;text-align:center;font-size:19px"></div>
+          <button id="authSubmit" class="btn btn-primary" type="submit" style="width:100%;margin-top:7px">Создать и открыть кабинет <span>→</span></button>
         </form>
-        <div class="small muted" style="text-align:center;margin-top:16px">Код одноразовый, действует 10 минут и привязывает кабинет к Telegram-аккаунту, который его запросил.</div>
+        <div class="small muted auth-caption"><span class="lock-symbol">▣</span> Код одноразовый, действует 10 минут и привязывает кабинет к Telegram-аккаунту, который его запросил.</div>
       </div>
+      <div class="auth-side-note"><span>Без почты и пароля</span><i></i><span>Настройка за пару минут</span></div>
     </div>
-  </section>
 
+    <section class="landing-features" id="landing-features">
+      <div class="landing-section-heading">
+        <div><div class="eyebrow">ВСЁ ДЛЯ ВАШЕГО БИЗНЕСА</div><h2>Записи становятся проще.<br><span>Работа — спокойнее.</span></h2></div>
+        <p>Инструменты, которые помогают принимать клиентов и держать процессы под контролем — без лишней рутины.</p>
+      </div>
+      <div class="landing-feature-grid">
+        <article class="landing-feature-card"><div class="feature-symbol">◷</div><h3>Онлайн-запись</h3><p>Клиенты выбирают услугу, дату и свободное время в Telegram.</p><span class="feature-arrow">↗</span></article>
+        <article class="landing-feature-card"><div class="feature-symbol">▤</div><h3>Заявки в одном месте</h3><p>Новые записи сохраняются в кабинете и доступны для управления.</p><span class="feature-arrow">↗</span></article>
+        <article class="landing-feature-card"><div class="feature-symbol">♙</div><h3>База клиентов</h3><p>Контакты и история обращений собраны в одном рабочем пространстве.</p><span class="feature-arrow">↗</span></article>
+        <article class="landing-feature-card"><div class="feature-symbol">⚙</div><h3>Ваше расписание</h3><p>Настраивайте рабочие дни, доступное время и список услуг.</p><span class="feature-arrow">↗</span></article>
+      </div>
+    </section>
+
+    <section class="landing-how" id="landing-how">
+      <div class="how-copy"><div class="eyebrow">ПРОСТО НАЧАТЬ</div><h2>От первого сообщения<br>до своей системы записей.</h2><p>Подключение проходит через Telegram — не нужно заполнять длинную форму регистрации.</p><a href="#authForm" class="how-cta">Создать кабинет <span>→</span></a></div>
+      <div class="how-steps">
+        <div class="how-step"><span>01</span><div><strong>Откройте бота</strong><p>Отправьте команду /cabinet.</p></div></div>
+        <div class="how-step"><span>02</span><div><strong>Получите код</strong><p>Укажите название бизнеса и получите одноразовый код.</p></div></div>
+        <div class="how-step"><span>03</span><div><strong>Откройте кабинет</strong><p>Введите код на сайте — аккаунт привяжется к вашему Telegram.</p></div></div>
+      </div>
+    </section>
+    <footer class="landing-footer"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><span>Управление записями для вашего бизнеса</span><a href="https://t.me/demobot123_bot" target="_blank" rel="noopener">@demobot123_bot ↗</a></footer>
+  </section>
 
   <section id="setupView" class="auth-page hidden">
     <div class="auth-art"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><div class="art-copy"><div class="eyebrow">ПЕРВЫЙ ШАГ</div><h1>Создайте<br>свой бизнес<br>в BookingOS.</h1><p>Заполните основные данные. Позже вы сможете настроить услуги, расписание и подключить Telegram.</p></div><div class="small" style="color:#8193ad">Ваш бизнес — ваши данные</div></div>
