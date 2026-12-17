@@ -320,6 +320,14 @@ async def dashboard():
     return FileResponse(file_path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
+@app.api_route("/demo", methods=["GET", "HEAD"])
+async def product_demo():
+    file_path = STATIC_DIR / "demo.html"
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Demo page is not deployed")
+    return FileResponse(file_path, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
 @app.api_route("/healthz", methods=["GET", "HEAD"])
 async def health():
     return {
