@@ -269,13 +269,7 @@ async def lifespan(app: FastAPI):
     HTTP = None
 
 
-app = FastAPI(title="BookingOS Multi-Business Platform", version="2.0.0")
-
-
-@app.on_event("startup")
-async def startup_notice():
-    # HTTP client and webhook are initialized by lifespan below.
-    return None
+app = FastAPI(title="BookingOS Multi-Business Platform", version="2.0.0", lifespan=lifespan)
 
 
 @app.api_route("/", methods=["GET", "HEAD"])
