@@ -4,6 +4,8 @@ import hmac
 import html
 import hashlib
 import logging
+import secrets
+from time import monotonic
 from datetime import date, datetime, time, timedelta, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -29,6 +31,8 @@ BOOKING_API_KEY = os.getenv("BOOKING_API_KEY", "").strip()
 WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
 PUBLIC_URL = os.getenv("RENDER_EXTERNAL_URL", "https://telegram-business-assistant.onrender.com").rstrip("/")
 WEBAPP_URL = PUBLIC_URL + "/app"
+OWNER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+OWNER_REDEEM_ATTEMPTS: dict[str, list[float]] = {}
 BOT_USERNAME = os.getenv("BOT_USERNAME", "demobot123_bot").strip().lstrip("@")
 HTTP: httpx.AsyncClient | None = None
 STATIC_DIR = Path(__file__).parent / "static"
@@ -197,6 +201,34 @@ async def connect_telegram(chat_id: int, telegram_user_id: int, username: str | 
         await send_plain_message(chat_id, "Не удалось подключить Telegram. Проверьте срок действия кода или создайте новый в личном кабинете.")
 
 
+
+async def issue_owner_code(chat_id: int, telegram_user_id: int, username: str | None, business_name: str):
+    clean_name = " ".join(str(business_name).split()).strip()
+    if len(clean_name) < 2 or len(clean_name) > 120:
+        await send_plain_message(chat_id, "Название компании должно содержать от 2 до 120 символов. Отправьте название ещё раз или /cancel.")
+        return
+    code = "".join(secrets.choice(OWNER_CODE_ALPHABET) for _ in range(12))
+    code_hash = hashlib.sha256(code.encode("utf-8")).hexdigest()
+    result = await booking_api({
+        "action": "create_owner_code",
+        "telegram_user_id": int(telegram_user_id),
+        "business_name": clean_name,
+        "code_hash": code_hash,
+    })
+    await telegram_call("sendMessage", {
+        "chat_id": int(chat_id),
+        "text": (
+            "✅ <b>Заявка на создание кабинета готова!</b>\n\n"
+            f"Компания: <b>{html.escape(clean_name)}</b>\n\n"
+            f"Ваш одноразовый код:\n<code>{code}</code>\n\n"
+            "Откройте сайт BookingOS, введите код и кабинет будет создан автоматически. "
+            "Код действует 10 минут и работает только один раз. Не пересылайте его другим людям."
+        ),
+        "parse_mode": "HTML",
+        "reply_markup": {"inline_keyboard": [[{"text": "🌐 Открыть BookingOS", "url": PUBLIC_URL}]]},
+    })
+
+
 async def send_start_message(chat_id: int, first_name: str | None = None, business: dict | None = None):
     if business is None:
         business = await get_business_for_chat(chat_id)
@@ -306,6 +338,57 @@ async def mini_app():
     return FileResponse(file_path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
+
+@app.post("/api/owner/redeem")
+async def api_owner_redeem(request: Request):
+    client_ip = request.client.host if request.client else "unknown"
+    now = monotonic()
+    attempts = [stamp for stamp in OWNER_REDEEM_ATTEMPTS.get(client_ip, []) if now - stamp < 60]
+    if len(attempts) >= 10:
+        OWNER_REDEEM_ATTEMPTS[client_ip] = attempts
+        raise HTTPException(status_code=429, detail="Слишком много попыток. Подождите минуту и попробуйте снова.")
+    attempts.append(now)
+    OWNER_REDEEM_ATTEMPTS[client_ip] = attempts
+
+    try:
+        payload = await request.json()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Некорректный запрос.")
+    code = str(payload.get("code", "") if isinstance(payload, dict) else "").strip().upper()
+    if len(code) != 12 or any(ch not in OWNER_CODE_ALPHABET for ch in code):
+        raise HTTPException(status_code=400, detail="Введите 12-значный код из Telegram-бота.")
+    try:
+        result = await booking_api({"action": "redeem_owner_code", "code": code})
+    except ApiError as error:
+        if error.status_code == 409:
+            raise HTTPException(status_code=409, detail="Код недействителен, уже использован или истёк. Запросите новый командой /cabinet в Telegram.")
+        raise HTTPException(status_code=503, detail="Не удалось создать кабинет. Попробуйте позже или запросите новый код.")
+    if not isinstance(result, dict) or not result.get("auth_email") or not result.get("auth_password"):
+        raise HTTPException(status_code=503, detail="Не удалось завершить создание кабинета. Запросите новый код в Telegram.")
+    telegram_chat_id = result.get("telegram_chat_id")
+    business = result.get("business") or {}
+    try:
+        if telegram_chat_id:
+            booking_link = "https://t.me/" + BOT_USERNAME + "?start=b_" + quote(str(business.get("public_slug") or ""), safe="")
+            await telegram_call("sendMessage", {
+                "chat_id": int(telegram_chat_id),
+                "text": (
+                    "🎉 <b>Личный кабинет BookingOS создан!</b>\n\n"
+                    f"Компания: <b>{html.escape(str(business.get('name') or 'Ваш бизнес'))}</b>\n"
+                    f"Ссылка для клиентов: {html.escape(booking_link)}\n\n"
+                    "Добавьте услуги и настройте расписание на сайте."
+                ),
+                "parse_mode": "HTML",
+            })
+    except Exception:
+        logger.warning("Could not send owner onboarding confirmation")
+    return {
+        "email": result["auth_email"],
+        "password": result["auth_password"],
+        "business_name": business.get("name"),
+    }
+
+
 @app.post("/telegram/webhook")
 async def telegram_webhook(request: Request):
     if WEBHOOK_SECRET:
@@ -334,14 +417,50 @@ async def telegram_webhook(request: Request):
         command = parts[0].split("@", 1)[0].lower()
         payload = parts[1].strip() if len(parts) > 1 else ""
 
+        if command == "/cabinet":
+            if chat.get("type") != "private" or not telegram_user_id:
+                await send_plain_message(chat_id, "Команда /cabinet работает только в личном чате с ботом.")
+            else:
+                await booking_api({
+                    "action": "start_owner_draft",
+                    "telegram_user_id": int(telegram_user_id),
+                    "chat_id": int(chat_id),
+                    "telegram_username": username,
+                })
+                if payload:
+                    await issue_owner_code(int(chat_id), int(telegram_user_id), username, payload)
+                else:
+                    await send_plain_message(
+                        chat_id,
+                        "Создадим ваш кабинет BookingOS. Отправьте следующим сообщением название компании (например: Студия красоты), либо /cancel для отмены.",
+                    )
+            return {"ok": True}
+
+        if command in ("/cancel", "/cancel_cabinet"):
+            if telegram_user_id:
+                await booking_api({"action": "cancel_owner_draft", "telegram_user_id": int(telegram_user_id)})
+            await send_plain_message(chat_id, "Создание кабинета отменено.")
+            return {"ok": True}
+
         if command in ("/connect",):
             if chat.get("type") != "private" or not telegram_user_id:
                 await send_plain_message(chat_id, "Для защиты аккаунта подключайте Telegram только в личном чате с ботом.")
             elif not payload:
-                await send_plain_message(chat_id, "Формат команды: /connect ВАШ_КОД. Код можно создать в личном кабинете сайта.")
+                await send_plain_message(chat_id, "Старый способ подключения отключён. Используйте команду /cabinet.")
             else:
                 await connect_telegram(chat_id, int(telegram_user_id), username, payload.split()[0])
             return {"ok": True}
+
+        if telegram_user_id and chat.get("type") == "private" and not command.startswith("/"):
+            draft = await booking_api({"action": "get_owner_draft", "telegram_user_id": int(telegram_user_id)})
+            if isinstance(draft, dict) and draft:
+                await issue_owner_code(int(chat_id), int(telegram_user_id), username, text)
+                return {"ok": True}
+        elif telegram_user_id and chat.get("type") == "private" and command.startswith("/") and command not in ("/start", "/help"):
+            draft = await booking_api({"action": "get_owner_draft", "telegram_user_id": int(telegram_user_id)})
+            if isinstance(draft, dict) and draft:
+                await send_plain_message(chat_id, "Сначала отправьте название компании или /cancel.")
+                return {"ok": True}
 
         if command == "/start" and payload.startswith("c_"):
             if chat.get("type") != "private" or not telegram_user_id:
