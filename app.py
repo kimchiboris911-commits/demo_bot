@@ -84,11 +84,13 @@ async def read_json_payload(request: Request, max_bytes: int, error_detail: str)
                 raise HTTPException(status_code=413, detail="Слишком большой запрос.")
         except ValueError:
             raise HTTPException(status_code=400, detail=error_detail)
-    raw = await request.body()
-    if len(raw) > max_bytes:
-        raise HTTPException(status_code=413, detail="Слишком большой запрос.")
+    chunks = bytearray()
+    async for chunk in request.stream():
+        chunks.extend(chunk)
+        if len(chunks) > max_bytes:
+            raise HTTPException(status_code=413, detail="Слишком большой запрос.")
     try:
-        payload = json.loads(raw)
+        payload = json.loads(bytes(chunks))
     except (ValueError, UnicodeDecodeError):
         raise HTTPException(status_code=400, detail=error_detail)
     if not isinstance(payload, dict):
