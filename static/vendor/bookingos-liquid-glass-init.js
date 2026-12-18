@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var TARGETS = "button, a.btn, a[class*='cta'], .sticky a";
+  var TARGETS = "button, a.btn, a.hero-primary, a.hero-secondary, a[class*='cta'], .sticky a";
   var TINT_ALPHA = 0.88;
 
   function tintFor(color) {
