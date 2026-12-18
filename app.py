@@ -4,18 +4,20 @@ import hmac
 import html
 import hashlib
 import logging
+import re
 import secrets
 from time import monotonic
 from datetime import date, datetime, time, timedelta, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
-from urllib.parse import parse_qsl, quote
+from urllib.parse import parse_qsl, quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
@@ -33,11 +35,65 @@ WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
 PUBLIC_URL = os.getenv("RENDER_EXTERNAL_URL", "https://telegram-business-assistant.onrender.com").rstrip("/")
 WEBAPP_URL = PUBLIC_URL + "/app"
 OWNER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-OWNER_REDEEM_ATTEMPTS: dict[str, list[float]] = {}
+RATE_LIMIT_BUCKETS: dict[str, list[float]] = {}
 BOT_USERNAME = os.getenv("BOT_USERNAME", "Zapissss9_bot").strip().lstrip("@")
 HTTP: httpx.AsyncClient | None = None
 STATIC_DIR = Path(__file__).parent / "static"
 
+
+
+
+def get_client_ip(request: Request) -> str:
+    """Use the peer address resolved by Uvicorn's trusted proxy handling."""
+    return request.client.host if request.client else "unknown"
+
+
+def enforce_rate_limit(scope: str, key: str, limit: int, window_seconds: int, detail: str) -> None:
+    now = monotonic()
+    bucket_key = f"{scope}:{key}"
+    attempts = [stamp for stamp in RATE_LIMIT_BUCKETS.get(bucket_key, []) if now - stamp < window_seconds]
+    if len(attempts) >= limit:
+        retry_after = max(1, int(window_seconds - (now - attempts[0])))
+        RATE_LIMIT_BUCKETS[bucket_key] = attempts
+        raise HTTPException(
+            status_code=429,
+            detail=detail,
+            headers={"Retry-After": str(retry_after)},
+        )
+    attempts.append(now)
+    RATE_LIMIT_BUCKETS[bucket_key] = attempts
+
+    # Keep the in-process limiter bounded if a large number of IPs rotate through.
+    if len(RATE_LIMIT_BUCKETS) > 5000:
+        for existing_key, stamps in list(RATE_LIMIT_BUCKETS.items()):
+            fresh = [stamp for stamp in stamps if now - stamp < 600]
+            if fresh:
+                RATE_LIMIT_BUCKETS[existing_key] = fresh
+            else:
+                RATE_LIMIT_BUCKETS.pop(existing_key, None)
+
+
+async def read_json_payload(request: Request, max_bytes: int, error_detail: str) -> dict:
+    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if content_type and content_type != "application/json":
+        raise HTTPException(status_code=415, detail="Ожидается JSON-запрос.")
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > max_bytes:
+                raise HTTPException(status_code=413, detail="Слишком большой запрос.")
+        except ValueError:
+            raise HTTPException(status_code=400, detail=error_detail)
+    raw = await request.body()
+    if len(raw) > max_bytes:
+        raise HTTPException(status_code=413, detail="Слишком большой запрос.")
+    try:
+        payload = json.loads(raw)
+    except (ValueError, UnicodeDecodeError):
+        raise HTTPException(status_code=400, detail=error_detail)
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail=error_detail)
+    return payload
 
 class ApiError(Exception):
     def __init__(self, message: str, status_code: int = 502):
@@ -98,28 +154,37 @@ async def booking_api(payload: dict):
 
 
 def validate_init_data(raw: str) -> dict:
-    if not raw or not BOT_TOKEN:
+    if not raw or not BOT_TOKEN or len(raw) > 8192:
         raise HTTPException(status_code=401, detail="Откройте запись через Telegram-бота.")
-    values = dict(parse_qsl(raw, keep_blank_values=True))
+    try:
+        pairs = parse_qsl(raw, keep_blank_values=True, strict_parsing=True, max_num_fields=16)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=401, detail="Некорректные данные Telegram.")
+    keys = [key for key, _ in pairs]
+    if not pairs or len(keys) != len(set(keys)):
+        raise HTTPException(status_code=401, detail="Некорректные данные Telegram.")
+
+    values = dict(pairs)
     received_hash = values.pop("hash", None)
-    if not received_hash:
+    if not received_hash or not re.fullmatch(r"[0-9a-f]{64}", received_hash, flags=re.IGNORECASE):
         raise HTTPException(status_code=401, detail="Не удалось проверить запуск Telegram.")
     check_string = "\n".join(f"{key}={values[key]}" for key in sorted(values))
     secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode("utf-8"), hashlib.sha256).digest()
     calculated_hash = hmac.new(secret_key, check_string.encode("utf-8"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(calculated_hash, received_hash):
+    if not hmac.compare_digest(calculated_hash, received_hash.lower()):
         raise HTTPException(status_code=401, detail="Проверка Telegram не пройдена.")
     try:
         auth_date = int(values.get("auth_date", "0"))
         user = json.loads(values.get("user", "{}"))
     except (TypeError, ValueError, json.JSONDecodeError):
         raise HTTPException(status_code=401, detail="Некорректные данные Telegram.")
-    if auth_date <= 0 or datetime.now(timezone.utc).timestamp() - auth_date > 3600:
+    now_ts = datetime.now(timezone.utc).timestamp()
+    age_seconds = now_ts - auth_date
+    if auth_date <= 0 or age_seconds > 3600 or age_seconds < -60:
         raise HTTPException(status_code=401, detail="Сессия устарела. Закройте окно и откройте запись заново.")
-    if not isinstance(user, dict) or not user.get("id"):
+    if not isinstance(user, dict) or isinstance(user.get("id"), bool) or not isinstance(user.get("id"), int) or user["id"] <= 0:
         raise HTTPException(status_code=401, detail="Не удалось определить пользователя Telegram.")
     return user
-
 
 async def get_business_by_id(business_id: str):
     return await booking_api({"action": "get_business", "business_id": business_id})
@@ -272,14 +337,14 @@ async def send_start_message(chat_id: int, first_name: str | None = None, busine
 async def lifespan(app: FastAPI):
     global HTTP
     HTTP = httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=8.0))
-    if BOT_TOKEN:
+    if BOT_TOKEN and WEBHOOK_SECRET:
         webhook_payload = {
             "url": PUBLIC_URL + "/telegram/webhook",
             "allowed_updates": ["message", "callback_query"],
             "drop_pending_updates": False,
+            "secret_token": WEBHOOK_SECRET,
+            "max_connections": 10,
         }
-        if WEBHOOK_SECRET:
-            webhook_payload["secret_token"] = WEBHOOK_SECRET
         try:
             await telegram_call("setWebhook", webhook_payload)
             await telegram_call(
@@ -295,6 +360,8 @@ async def lifespan(app: FastAPI):
             logger.info("Telegram webhook registered; multi-business routing enabled")
         except Exception:
             logger.exception("Telegram setup failed")
+    elif BOT_TOKEN:
+        logger.error("TELEGRAM_WEBHOOK_SECRET is missing; webhook registration is disabled")
     else:
         logger.error("BOT_TOKEN is missing; Telegram integration is disabled")
     yield
@@ -302,8 +369,35 @@ async def lifespan(app: FastAPI):
     HTTP = None
 
 
+PUBLIC_HOST = urlparse(PUBLIC_URL).hostname or "telegram-business-assistant.onrender.com"
+ALLOWED_HOSTS = list({PUBLIC_HOST, "localhost", "127.0.0.1"})
+
 app = FastAPI(title="BookingOS Multi-Business Platform", version="2.0.0", lifespan=lifespan)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    if request.url.path.startswith("/api/") or request.url.path == "/telegram/webhook":
+        response.headers["Cache-Control"] = "no-store"
+    if request.url.path in {"/", "/dashboard", "/app", "/demo"}:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; "
+            "script-src 'self' 'unsafe-inline' https://telegram.org https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; "
+            "connect-src 'self' https://gfuqqreypvmwjnzawqai.supabase.co "
+            "wss://gfuqqreypvmwjnzawqai.supabase.co; "
+            "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org"
+        )
+    return response
 
 
 @app.api_route("/", methods=["GET", "HEAD"])
@@ -351,19 +445,14 @@ async def mini_app():
 
 @app.post("/api/owner/redeem")
 async def api_owner_redeem(request: Request):
-    client_ip = request.client.host if request.client else "unknown"
-    now = monotonic()
-    attempts = [stamp for stamp in OWNER_REDEEM_ATTEMPTS.get(client_ip, []) if now - stamp < 60]
-    if len(attempts) >= 10:
-        OWNER_REDEEM_ATTEMPTS[client_ip] = attempts
-        raise HTTPException(status_code=429, detail="Слишком много попыток. Подождите минуту и попробуйте снова.")
-    attempts.append(now)
-    OWNER_REDEEM_ATTEMPTS[client_ip] = attempts
-
-    try:
-        payload = await request.json()
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Некорректный запрос.")
+    enforce_rate_limit(
+        "owner-redeem",
+        get_client_ip(request),
+        6,
+        60,
+        "Слишком много попыток. Подождите минуту и попробуйте снова.",
+    )
+    payload = await read_json_payload(request, 8192, "Некорректный запрос.")
     code = str(payload.get("code", "") if isinstance(payload, dict) else "").strip().upper()
     if len(code) != 12 or any(ch not in OWNER_CODE_ALPHABET for ch in code):
         raise HTTPException(status_code=400, detail="Введите 12-значный код из Telegram-бота.")
@@ -401,14 +490,12 @@ async def api_owner_redeem(request: Request):
 
 @app.post("/telegram/webhook")
 async def telegram_webhook(request: Request):
-    if WEBHOOK_SECRET:
-        supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
-        if not hmac.compare_digest(supplied, WEBHOOK_SECRET):
-            raise HTTPException(status_code=403, detail="Forbidden")
-    try:
-        update = await request.json()
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid JSON")
+    if not WEBHOOK_SECRET:
+        raise HTTPException(status_code=503, detail="Webhook security is not configured")
+    supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not hmac.compare_digest(supplied, WEBHOOK_SECRET):
+        raise HTTPException(status_code=403, detail="Forbidden")
+    update = await read_json_payload(request, 262144, "Invalid JSON")
 
     message = update.get("message") or {}
     if message:
@@ -559,7 +646,10 @@ async def resolve_webapp_business(request: Request, user: dict, requested_slug: 
         or request.headers.get("X-Business-Slug")
     )
     if slug:
-        business = await get_business_by_slug(str(slug).strip())
+        slug = str(slug).strip().lower()
+        if len(slug) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+            raise HTTPException(status_code=400, detail="Некорректная ссылка компании.")
+        business = await get_business_by_slug(slug)
     else:
         business = None
         context = await booking_api({"action": "get_chat_context", "chat_id": int(user["id"])})
@@ -575,6 +665,8 @@ async def resolve_webapp_business(request: Request, user: dict, requested_slug: 
 @app.get("/api/meta")
 async def api_meta(request: Request):
     user = require_webapp_user(request)
+    enforce_rate_limit("meta-ip", get_client_ip(request), 90, 60, "Слишком много запросов. Попробуйте позже.")
+    enforce_rate_limit("meta-user", str(user["id"]), 120, 60, "Слишком много запросов. Попробуйте позже.")
     business = await resolve_webapp_business(request, user)
     _, services = await get_business_and_services(str(business["id"]))
     tz = get_timezone(business.get("timezone"))
@@ -597,6 +689,8 @@ async def api_meta(request: Request):
 @app.get("/api/availability")
 async def api_availability(request: Request, booking_date: str):
     user = require_webapp_user(request)
+    enforce_rate_limit("availability-ip", get_client_ip(request), 120, 60, "Слишком много запросов. Попробуйте позже.")
+    enforce_rate_limit("availability-user", str(user["id"]), 120, 60, "Слишком много запросов. Попробуйте позже.")
     business = await resolve_webapp_business(request, user)
     try:
         selected_date = date.fromisoformat(booking_date)
@@ -625,10 +719,9 @@ async def api_availability(request: Request, booking_date: str):
 @app.post("/api/book")
 async def api_book(request: Request):
     user = require_webapp_user(request)
-    try:
-        body = await request.json()
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Некорректные данные формы.")
+    enforce_rate_limit("book-ip", get_client_ip(request), 20, 60, "Слишком много попыток записи. Попробуйте позже.")
+    enforce_rate_limit("book-user", str(user["id"]), 4, 300, "Слишком много записей за короткое время. Попробуйте позже.")
+    body = await read_json_payload(request, 16384, "Некорректные данные формы.")
 
     business = await resolve_webapp_business(request, user, body.get("business_slug"))
     customer_name = str(body.get("customer_name", "")).strip()
