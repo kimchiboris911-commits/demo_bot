@@ -362,6 +362,27 @@
       body { background: #0a0a0c !important; }
     }
 
+  
+    /* Subtle micro-interactions — no changes to the existing booking UI. */
+    @keyframes booking-content-in{
+      from{opacity:0;transform:translateY(5px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+    #content>*{animation:booking-content-in .22s cubic-bezier(.2,.7,.2,1) both}
+    .service,.date,.slot,.btn,.month-switch{
+      transition:transform .16s cubic-bezier(.2,.7,.2,1),box-shadow .16s ease,background-color .16s ease,border-color .16s ease;
+    }
+    .progress span,.check{transition:background-color .18s ease,transform .18s ease}
+    @media (hover:hover) and (pointer:fine){
+      .service:hover:not(.selected){transform:translateY(-2px);box-shadow:0 6px 15px #30445a12}
+      .date:hover:not(.selected):not(.disabled),.slot:hover:not(.selected):not(.booked),.month-switch:hover{transform:translateY(-1px)}
+    }
+    .service:active,.date:active,.slot:active,.btn:active:not(:disabled),.month-switch:active{transform:scale(.985)}
+    .service.selected .check{transform:scale(1.05)}
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{animation:none!important;transition:none!important}
+    }
+
   </style>
 </head>
 <body>
