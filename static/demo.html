@@ -164,6 +164,29 @@
     @media(min-width:700px){body{padding:20px 0}.page{border:1px solid #242933;border-radius:26px;background:#0b0d11;padding:0 20px 35px;box-shadow:0 25px 90px #0008}.sticky{display:none}}
     @media(max-width:360px){.page{padding-left:10px;padding-right:10px}.slide{padding:15px 12px 13px}.slide-title{font-size:19px}.cal-grid{gap:3px}.slots{gap:4px}.slot{font-size:8px}.top-tag{font-size:8px;padding:5px 7px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  
+    /* Subtle micro-interactions — visual styling and layout remain unchanged. */
+    .slide,.duo-card,.result,.cta a,.sticky a,.tg-button,.mock-cta{
+      transition:transform .18s cubic-bezier(.2,.7,.2,1),box-shadow .18s ease;
+    }
+    @media (hover:hover) and (pointer:fine){
+      .slide:hover{transform:translateY(-2px)}
+      .duo-card:hover,.result:hover{transform:translateY(-1px)}
+      .cta a:hover,.sticky a:hover,.tg-button:hover,.mock-cta:hover{transform:translateY(-1px)}
+    }
+    .cta a:active,.sticky a:active,.tg-button:active,.mock-cta:active{transform:scale(.985)}
+    @keyframes demo-intro-in{
+      from{opacity:0;transform:translateY(5px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+    .topbar{animation:demo-intro-in .28s ease-out both}
+    .intro{animation:demo-intro-in .32s ease-out .04s both}
+    #slide-1{animation:demo-intro-in .34s ease-out .08s both}
+    @media(prefers-reduced-motion:reduce){
+      html{scroll-behavior:auto}
+      *,*::before,*::after{animation:none!important;transition:none!important}
+    }
+
   </style>
 </head>
 <body>
