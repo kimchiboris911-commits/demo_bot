@@ -8,6 +8,13 @@
 
   var TARGETS = "button, a.btn, a.hero-primary, a.hero-secondary, a[class*='cta'], .sticky a";
   var TINT_ALPHA = 0.88;
+  var internalClassChanges = new WeakSet();
+
+  function clearInternalChange(element) {
+    var clear = function () { internalClassChanges.delete(element); };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(clear);
+    else window.setTimeout(clear, 0);
+  }
 
   function tintFor(color) {
     var match = String(color || "").match(/rgba?\(([^)]+)\)/i);
@@ -25,8 +32,20 @@
     if (!element || !element.classList || element.classList.contains("lg-button")) return false;
     var originalBackground = window.getComputedStyle(element).backgroundColor;
     element.style.setProperty("--lg-tint", tintFor(originalBackground));
+    internalClassChanges.add(element);
     element.classList.add("lg-button");
+    clearInternalChange(element);
     return true;
+  }
+
+  function refreshTint(element) {
+    if (!element || internalClassChanges.has(element) || !element.classList.contains("lg-button")) return;
+    internalClassChanges.add(element);
+    element.classList.remove("lg-button");
+    var originalBackground = window.getComputedStyle(element).backgroundColor;
+    element.classList.add("lg-button");
+    element.style.setProperty("--lg-tint", tintFor(originalBackground));
+    clearInternalChange(element);
   }
 
   function decorate(root) {
@@ -57,13 +76,17 @@
     var observer = new MutationObserver(function (mutations) {
       var addedButton = false;
       mutations.forEach(function (mutation) {
+        if (mutation.type === "attributes" && mutation.attributeName === "class") {
+          refreshTint(mutation.target);
+          return;
+        }
         mutation.addedNodes.forEach(function (node) {
           if (node.nodeType === 1) addedButton = decorate(node) || addedButton;
         });
       });
       if (addedButton) window.LiquidGlass.initComponents(document.body);
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   }
 
   if (document.readyState === "loading") {
