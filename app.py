@@ -71,6 +71,14 @@ def enforce_rate_limit(scope: str, key: str, limit: int, window_seconds: int, de
                 RATE_LIMIT_BUCKETS[existing_key] = fresh
             else:
                 RATE_LIMIT_BUCKETS.pop(existing_key, None)
+        if len(RATE_LIMIT_BUCKETS) > 5000:
+            overflow = len(RATE_LIMIT_BUCKETS) - 4000
+            oldest_keys = sorted(
+                RATE_LIMIT_BUCKETS,
+                key=lambda existing_key: RATE_LIMIT_BUCKETS[existing_key][0] if RATE_LIMIT_BUCKETS[existing_key] else 0,
+            )
+            for existing_key in oldest_keys[:overflow]:
+                RATE_LIMIT_BUCKETS.pop(existing_key, None)
 
 
 async def read_json_payload(request: Request, max_bytes: int, error_detail: str) -> dict:
