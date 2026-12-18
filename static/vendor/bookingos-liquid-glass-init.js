@@ -10,7 +10,7 @@
   var TINT_ALPHA = 0.88;
 
   function tintFor(color) {
-    var match = String(color || "").match(/rgba?\\(([^)]+)\\)/i);
+    var match = String(color || "").match(/rgba?\(([^)]+)\)/i);
     if (!match) return "rgba(255,255,255,0.12)";
     var parts = match[1].split(",").map(function (part) { return Number.parseFloat(part.trim()); });
     if (parts.length < 3 || parts.slice(0, 3).some(function (n) { return !Number.isFinite(n); })) {
