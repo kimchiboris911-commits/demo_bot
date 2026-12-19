@@ -868,8 +868,12 @@ async def api_owner_create_order(request: Request):
             "text": ("💳 <b>Заказ BookingOS создан</b>\n\n"
                      f"Тариф: <b>{html.escape(OWNER_PLANS[plan_code]['title'])}</b>\n"
                      f"Сумма: <b>{amount:,} ₽</b>\n"
-                     f"Карта получателя: <code>{html.escape(card_display)}</code>\n\n"
-                     "После перевода отправьте скриншот чека в этот чат одним изображением."),
+                     "💳 <b>Переведите эту сумму на указанную ниже карту СберБанка:</b>\n"
+                     f"<code>{html.escape(card_display)}</code>\n\n"
+                     "🔒 <b>Почему переводом?</b> Оплата проходит напрямую через приложение вашего банка. Вам не нужно вводить данные своей карты на сайте BookingOS или передавать их нам. Никому не сообщайте PIN, CVV и коды из SMS.\n\n"
+                     "После перевода отправьте скриншот чека в этот чат одним изображением. "
+                     "После получения чека мы проверим перевод и в течение 1 часа подключим BookingOS. "
+                     "Вы получите код активации и доступ к личному кабинету."),
         })
     except Exception:
         logger.warning("Could not send payment instructions to Telegram user")
