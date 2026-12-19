@@ -394,7 +394,7 @@ async def send_owner_intro(chat_id: int, telegram_user_id: int, username: str | 
             "chat_id": int(chat_id),
             "text": (
                 "У вас уже есть кабинет BookingOS: <b>" + html.escape(str(business.get("name") or "Ваш бизнес")) +
-                "</b>.\\n" + state_text + "\\n\\n"
+                "</b>.\n" + state_text + "\n\n"
                 "Можно продлить тариф — бизнес и персональная ссылка сохранятся."
             ),
             "parse_mode": "HTML",
@@ -409,13 +409,13 @@ async def send_owner_intro(chat_id: int, telegram_user_id: int, username: str | 
     await telegram_call("sendMessage", {
         "chat_id": int(chat_id),
         "text": (
-            "✅ <b>Ваша заявка на подключение BookingOS принята!</b>\\n\\n"
-            "<b>Что вы получите:</b>\\n"
-            "• персональную ссылку для онлайн-записи клиентов;\\n"
-            "• уведомления о новых записях в Telegram;\\n"
-            "• кабинет с заявками и базой клиентов;\\n"
-            "• управление услугами, расписанием и настройками.\\n\\n"
-            f"Сначала посмотрите <a href=\\"{PUBLIC_URL}/demo\\">демонстрацию BookingOS</a>.\\n"
+            "✅ <b>Ваша заявка на подключение BookingOS принята!</b>\n\n"
+            "<b>Что вы получите:</b>\n"
+            "• персональную ссылку для онлайн-записи клиентов;\n"
+            "• уведомления о новых записях в Telegram;\n"
+            "• кабинет с заявками и базой клиентов;\n"
+            "• управление услугами, расписанием и настройками.\n\n"
+            f'Сначала посмотрите <a href="{PUBLIC_URL}/demo">демонстрацию BookingOS</a>.\n'
             "Когда будете готовы, продолжите оформление: выберите тариф, оплатите переводом "
             "и отправьте чек боту. После проверки он автоматически выдаст код активации."
         ),
@@ -820,9 +820,9 @@ async def api_owner_redeem(request: Request):
                 await telegram_call("sendMessage", {
                     "chat_id": int(telegram_chat_id),
                     "text": (
-                        "✅ <b>Тариф BookingOS продлён!</b>\\n\\n"
-                        f"Компания: <b>{html.escape(str(business.get('name') or 'Ваш бизнес'))}</b>\\n"
-                        f"Доступ до: <b>{html.escape(str(result.get('license_expires_at') or ''))}</b>\\n\\n"
+                        "✅ <b>Тариф BookingOS продлён!</b>\n\n"
+                        f"Компания: <b>{html.escape(str(business.get('name') or 'Ваш бизнес'))}</b>\n"
+                        f"Доступ до: <b>{html.escape(str(result.get('license_expires_at') or ''))}</b>\n\n"
                         f"Ваша персональная ссылка осталась прежней: {html.escape(booking_link)}"
                     ),
                     "parse_mode": "HTML",
@@ -842,10 +842,10 @@ async def api_owner_redeem(request: Request):
             await telegram_call("sendMessage", {
                 "chat_id": int(telegram_chat_id),
                 "text": (
-                    "🎉 <b>Личный кабинет BookingOS создан!</b>\\n\\n"
-                    f"Компания: <b>{html.escape(str(business.get('name') or 'Ваш бизнес'))}</b>\\n"
-                    f"Ссылка для клиентов: {html.escape(booking_link)}\\n\\n"
-                    f"Доступ до: <b>{html.escape(str(result.get('license_expires_at') or ''))}</b>\\n\\n"
+                    "🎉 <b>Личный кабинет BookingOS создан!</b>\n\n"
+                    f"Компания: <b>{html.escape(str(business.get('name') or 'Ваш бизнес'))}</b>\n"
+                    f"Ссылка для клиентов: {html.escape(booking_link)}\n\n"
+                    f"Доступ до: <b>{html.escape(str(result.get('license_expires_at') or ''))}</b>\n\n"
                     "Добавьте услуги и настройте расписание на сайте."
                 ),
                 "parse_mode": "HTML",
