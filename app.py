@@ -48,7 +48,7 @@ try:
     from rapidocr import EngineType, ModelType, OCRVersion, RapidOCR
 except Exception:
     np = None
-    Image = ImageOps = ImageEnhance = None
+    Image = ImageOps = ImageEnhance = ImageDraw = ImageFont = None
     EngineType = ModelType = OCRVersion = RapidOCR = None
 
 _OCR_ENGINE = None
