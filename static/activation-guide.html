@@ -1,2 +1,54 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#202D42"><title>Активация BookingOS</title><link rel="stylesheet" href="/static/vendor/liquid-glass.css?v=1.0.2"><script src="/static/vendor/liquid-glass.js?v=1.0.2" defer></script><script src="/static/vendor/bookingos-liquid-glass-init.js?v=1" defer></script>
-<style>*{box-sizing:border-box}body{margin:0;padding:26px 16px;background:linear-gradient(145deg,#eaf2f8,#e3edf6);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202d42}.wrap{max-width:650px;margin:auto}.brand{font-weight:900;display:flex;align-items:center;gap:10px;margin-bottom:24px}.logo{background:#3185ce;color:#fff;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:20px}.panel{padding:24px;border-radius:24px;background:#ffffffc9;border:1px solid #fff;box-shadow:0 16px 38px #1b345018;backdrop-filter:blur(18px)}h1{font-size:28px;letter-spacing:-.04em;margin:0 0 9px}p{color:#708198;line-height:1.55}.mock{margin:24px 0;padding:23px 18px;border-radius:18px;background:#f8fbfe;border:1px solid #e0e8f1}.mock-title{font-weight:850;font-size:18px;margin-bottom:6px}.label{font-size:10px;font-weight:850;letter-spacing:.13em;color:#798ba0;margin:20px 0 8px}.field{width:100%;border:2px solid #3185ce;border-radius:13px;background:#fff;padding:15px;text-align:center;letter-spacing:.16em;color:#a3afbf;font-weight:850;font-size:18px;box-shadow:0 0 0 5px #3185ce18}.arrow{display:flex;justify-content:flex-end;color:#3185ce;font-weight:900;font-size:14px;margin:6px 10px 0 0}.mockbtn{margin-top:17px;background:#3185ce;color:#fff;text-align:center;border-radius:12px;padding:14px;font-weight:850}.steps{display:grid;gap:13px;margin:20px 0}.step{display:flex;gap:13px;align-items:flex-start}.n{flex:none;background:#dcedfa;color:#2778b8;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-weight:900}.step b{display:block;margin-bottom:3px}.step small{color:#74869b;line-height:1.45}.cta{display:block;text-decoration:none;text-align:center;background:#202d42;color:#fff;border-radius:14px;padding:15px;font-weight:850;margin-top:20px}.foot{font-size:11px;color:#8292a5;text-align:center;margin:15px}</style></head><body><main class="wrap"><div class="brand"><div class="logo">B</div> BookingOS</div><section class="panel"><h1>Как активировать кабинет</h1><p>После проверки оплаты бот пришлёт одноразовый код. Введите его на главной странице сайта BookingOS.</p><div class="mock"><div class="mock-title">Начните управлять записями</div><p style="font-size:12px;margin:4px 0 0">Личный кабинет владельца · защищённый доступ</p><div class="label">ОДНОРАЗОВЫЙ КОД</div><div class="field">••••••••••••</div><div class="arrow">↑ Вставьте код из сообщения бота</div><div class="mockbtn">Создать и открыть кабинет →</div></div><div class="steps"><div class="step"><span class="n">1</span><div><b>Откройте сайт BookingOS</b><small>Нажмите кнопку «Открыть сайт BookingOS» в сообщении от бота.</small></div></div><div class="step"><span class="n">2</span><div><b>Введите одноразовый код</b><small>Скопируйте 12 символов из сообщения бота и вставьте в поле «Одноразовый код».</small></div></div><div class="step"><span class="n">3</span><div><b>Создайте кабинет</b><small>Нажмите кнопку «Создать и открыть кабинет». Система подключит бизнес и запустит оплаченный тариф.</small></div></div></div><p>Код действует 10 минут и используется один раз. Срок тарифа начинается только после успешной активации.</p><a class="cta" href="/">Открыть сайт BookingOS</a></section><div class="foot">BookingOS · Онлайн-запись и управление бизнесом</div></main></body></html>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090a0d"><title>Активация BookingOS</title><link rel="stylesheet" href="/static/vendor/liquid-glass.css?v=1.0.2"><script src="/static/vendor/liquid-glass.js?v=1.0.2" defer></script><script src="/static/vendor/bookingos-liquid-glass-init.js?v=1" defer></script>
+<style>
+:root{color-scheme:dark;--bg:#090a0d;--text:#f4f5f7;--muted:#a5aab4;--line:#30343e;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg)}
+body{
+  margin:0;min-height:100vh;min-height:100svh;overflow-x:hidden;
+  padding:calc(24px + var(--safe-top)) 14px calc(24px + var(--safe-bottom));
+  background:radial-gradient(ellipse at 50% -150px,#222735 0,transparent 58%),var(--bg);
+  color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased
+}
+.wrap{width:min(100%,650px);margin:0 auto}
+.brand{font-weight:900;display:flex;align-items:center;gap:11px;margin:0 3px 22px;letter-spacing:.02em}
+.logo{background:linear-gradient(145deg,#f4f6fb,#a9b5cb);color:#11141a;width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;font-size:20px;font-weight:950;box-shadow:0 9px 24px #0008}
+.panel{
+  padding:clamp(18px,4vw,27px);border-radius:24px;border:1px solid #ffffff1b;
+  background:linear-gradient(150deg,rgba(29,32,39,.9),rgba(16,18,23,.94));
+  box-shadow:0 18px 42px #0007,inset 0 1px 0 #ffffff12;
+  -webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%)
+}
+h1{font-size:clamp(26px,6.8vw,34px);line-height:1.1;letter-spacing:-.045em;margin:0 0 10px;font-weight:900}
+p{color:var(--muted);line-height:1.65;margin:0 0 13px;font-size:13px}
+.mock{
+  margin:22px 0;padding:clamp(15px,4vw,22px);border-radius:18px;
+  background:linear-gradient(150deg,#0d0f13,#171a20);border:1px solid #343a45;
+  box-shadow:inset 0 1px 0 #ffffff0b;
+}
+.mock-title{font-weight:850;font-size:17px;line-height:1.3;margin-bottom:6px;color:#f4f5f7}
+.label{font-size:10px;font-weight:850;letter-spacing:.13em;color:#a7afbb;margin:20px 0 8px}
+.field{
+  width:100%;min-height:52px;border:1px solid #cbd3df;border-radius:13px;background:#232832;
+  padding:14px 10px;text-align:center;letter-spacing:.16em;color:#f4f5f7;font-weight:850;
+  font-size:clamp(15px,4vw,18px);overflow-wrap:anywhere;box-shadow:0 0 0 4px #e7ebf310
+}
+.arrow{display:flex;justify-content:flex-end;color:#d4dbe6;font-weight:800;font-size:12px;margin:7px 8px 0 0}
+.mockbtn{margin-top:16px;background:linear-gradient(145deg,#f4f6fa,#c7cfdd);color:#090a0d;text-align:center;border-radius:12px;padding:13px 12px;font-size:13px;font-weight:900;line-height:1.3}
+.steps{display:grid;gap:16px;margin:22px 0}
+.step{display:flex;gap:13px;align-items:flex-start;min-width:0}
+.n{flex:none;background:#dfe4ec;color:#11141a;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-weight:950}
+.step b{display:block;margin-bottom:4px;color:#f1f3f6;font-size:13px}
+.step small{display:block;color:#a5aab4;line-height:1.55;font-size:12px}
+.cta{
+  display:flex;align-items:center;justify-content:center;min-height:52px;
+  text-decoration:none;text-align:center;background:linear-gradient(145deg,#f4f6fa,#c7cfdd);
+  color:#090a0d;border:1px solid #ffffffa8;border-radius:14px;padding:14px 16px;
+  font-weight:900;line-height:1.25;margin-top:20px;box-shadow:0 12px 24px #0007
+}
+.cta.lg-button{height:auto;min-height:52px;padding:14px 16px;border-radius:14px;font-size:inherit;line-height:1.25;color:#090a0d!important;text-shadow:none!important}
+.foot{font-size:11px;color:#858d99;text-align:center;margin:15px 8px;line-height:1.5}
+a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3px}
+@media(max-width:380px){body{padding-left:12px;padding-right:12px}.panel{padding:17px;border-radius:20px}.mock{padding:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style></head><body><main class="wrap"><div class="brand"><div class="logo">B</div> BookingOS</div><section class="panel"><h1>Как активировать кабинет</h1><p>После проверки оплаты бот пришлёт одноразовый код. Введите его на главной странице сайта BookingOS.</p><div class="mock"><div class="mock-title">Начните управлять записями</div><p style="font-size:12px;margin:4px 0 0">Личный кабинет владельца · защищённый доступ</p><div class="label">ОДНОРАЗОВЫЙ КОД</div><div class="field">••••••••••••</div><div class="arrow">↑ Вставьте код из сообщения бота</div><div class="mockbtn">Создать и открыть кабинет →</div></div><div class="steps"><div class="step"><span class="n">1</span><div><b>Откройте сайт BookingOS</b><small>Нажмите кнопку «Открыть сайт BookingOS» в сообщении от бота.</small></div></div><div class="step"><span class="n">2</span><div><b>Введите одноразовый код</b><small>Скопируйте 12 символов из сообщения бота и вставьте в поле «Одноразовый код».</small></div></div><div class="step"><span class="n">3</span><div><b>Создайте кабинет</b><small>Нажмите кнопку «Создать и открыть кабинет». Система подключит бизнес и запустит оплаченный тариф.</small></div></div></div><p>Код действует 10 минут и используется один раз. Срок тарифа начинается только после успешной активации.</p><a class="cta" href="/">Открыть сайт BookingOS</a></section><div class="foot">BookingOS · Онлайн-запись и управление бизнесом</div></main></body></html>
