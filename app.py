@@ -37,9 +37,7 @@ PUBLIC_URL = os.getenv("RENDER_EXTERNAL_URL", "https://telegram-business-assista
 WEBAPP_URL = PUBLIC_URL + "/app"
 OWNER_APP_URL = PUBLIC_URL + "/owner"
 ACTIVATION_GUIDE_URL = PUBLIC_URL + "/activation-guide"
-PAYMENT_CARD_NUMBER = os.getenv("PAYMENT_CARD_NUMBER", "").strip()
-PAYMENT_CARD_HOLDER = os.getenv("PAYMENT_CARD_HOLDER", "").strip()
-PAYMENT_CARD_DIGITS = re.sub(r"\D", "", PAYMENT_CARD_NUMBER)
+MANAGER_TELEGRAM_ID = os.getenv("BOOKINGOS_MANAGER_TELEGRAM_ID", "").strip()
 try:
     from PIL import Image, ImageDraw, ImageFont
 except Exception:
@@ -377,7 +375,7 @@ async def issue_owner_code(chat_id: int, telegram_user_id: int, username: str | 
     await telegram_call("sendMessage", {
         "chat_id": int(chat_id),
         "text": (
-            "✅ <b>Оплата подтверждена!</b>\n\n"
+            "✅ <b>Заявка одобрена!</b>\n\n"
             f"Компания: <b>{html.escape(clean_name)}</b>\n"
             f"Тариф: <b>{html.escape(OWNER_PLANS.get(plan_code, {}).get('title', plan_code))}</b>\n\n"
             f"Ваш одноразовый код активации:\n<code>{code}</code>\n\n"
@@ -385,7 +383,7 @@ async def issue_owner_code(chat_id: int, telegram_user_id: int, username: str | 
             "«Создать и открыть кабинет».\n\n"
             f"Код действует 10 минут и используется один раз.\n"
             f"📘 <a href=\"{ACTIVATION_GUIDE_URL}\">Посмотреть, куда вводить код</a>\n"
-            "Срок тарифа начнётся только после активации кода на сайте."
+            "Ваш доступ одобрен. Срок тарифа начнётся после активации кода на сайте."
         ),
         "parse_mode": "HTML",
         "reply_markup": {"inline_keyboard": [[{"text": "🌐 Открыть сайт BookingOS", "url": PUBLIC_URL}], [{"text": "📘 Инструкция", "url": ACTIVATION_GUIDE_URL}]]},
@@ -411,121 +409,68 @@ async def send_owner_welcome(chat_id: int, first_name: str | None = None):
 
 
 async def send_owner_intro(chat_id: int, telegram_user_id: int, username: str | None):
-    status = await booking_api({"action": "check_business_for_telegram", "telegram_user_id": int(telegram_user_id)})
-    if isinstance(status, dict) and status.get("exists"):
-        business = status.get("business") or {}
-        expires = business.get("license_expires_at")
-        expiry_text = ""
-        if expires:
-            try:
-                expiry_text = datetime.fromisoformat(str(expires).replace("Z", "+00:00")).astimezone(timezone.utc).strftime("%d.%m.%Y")
-            except Exception:
-                expiry_text = str(expires)
-        state_text = (
-            "Тариф действует до <b>" + html.escape(expiry_text) + "</b>."
-            if expiry_text and business.get("license_status") == "active"
-            else "Срок тарифа закончился. Продлите доступ, чтобы снова принимать записи."
-        )
+    pending_order = await booking_api({"action": "get_pending_payment_order", "telegram_user_id": int(telegram_user_id)})
+    if isinstance(pending_order, dict) and pending_order.get("status") == "pending":
+        plan_title = OWNER_PLANS.get(str(pending_order.get("plan_code") or ""), {}).get("title", "выбранный тариф")
         await telegram_call("sendMessage", {
             "chat_id": int(chat_id),
             "text": (
-                "У вас уже есть кабинет BookingOS: <b>" + html.escape(str(business.get("name") or "Ваш бизнес")) +
-                "</b>.\n" + state_text + "\n\n"
-                "Можно продлить тариф — бизнес и персональная ссылка сохранятся."
+                "✅ <b>Ваша заявка на подключение BookingOS уже принята.</b>\n\n"
+                f"Тариф: <b>{html.escape(plan_title)}</b>\n"
+                f"Компания: <b>{html.escape(str(pending_order.get('business_name') or 'не указана'))}</b>\n\n"
+                "Менеджер рассмотрит заявку и свяжется с вами в течение 24 часов. "
+                "Повторно отправлять заявку или чек не нужно."
             ),
             "parse_mode": "HTML",
-            "reply_markup": {"inline_keyboard": [
-                [{"text": "🔄 Продлить тариф", "web_app": {"url": OWNER_APP_URL}}],
-                [{"text": "🌐 Открыть BookingOS", "url": PUBLIC_URL}],
+            "reply_markup": {"inline_keyboard": [[{"text": "🎬 Посмотреть демо", "url": PUBLIC_URL + "/demo"}]]},
+        })
+        return
+    status = await booking_api({"action": "check_business_for_telegram", "telegram_user_id": int(telegram_user_id)})
+    if isinstance(status, dict) and status.get("exists"):
+        business=status.get("business") or {}
+        expires=business.get("license_expires_at")
+        expiry_text=""
+        if expires:
+            try: expiry_text=datetime.fromisoformat(str(expires).replace("Z","+00:00")).astimezone(timezone.utc).strftime("%d.%m.%Y")
+            except Exception: expiry_text=str(expires)
+        state_text=("Тариф действует до <b>"+html.escape(expiry_text)+"</b>."
+                    if expiry_text and business.get("license_status")=="active"
+                    else "Срок тарифа закончился. Подайте заявку на продление, чтобы снова принимать записи.")
+        await telegram_call("sendMessage", {
+            "chat_id": int(chat_id),
+            "text": ("У вас уже есть кабинет BookingOS: <b>"+html.escape(str(business.get("name") or "Ваш бизнес"))+
+                     "</b>.\n"+state_text+"\n\nВыберите тариф продления и отправьте заявку. Менеджер свяжется с вами в течение 24 часов."),
+            "parse_mode":"HTML",
+            "reply_markup":{"inline_keyboard":[
+                [{"text":"🔄 Выбрать тариф и подать заявку","web_app":{"url":OWNER_APP_URL}}],
+                [{"text":"🎬 Посмотреть демо","url":PUBLIC_URL+"/demo"}],
             ]},
         })
         return
-    await booking_api({"action": "start_owner_draft", "telegram_user_id": int(telegram_user_id),
-                       "chat_id": int(chat_id), "telegram_username": username})
+    await booking_api({"action":"start_owner_draft","telegram_user_id":int(telegram_user_id),
+                       "chat_id":int(chat_id),"telegram_username":username})
     await telegram_call("sendMessage", {
-        "chat_id": int(chat_id),
-        "text": (
-            "✅ <b>Ваша заявка на подключение BookingOS принята!</b>\n\n"
-            "<b>Что вы получите:</b>\n"
-            "• персональную ссылку для онлайн-записи клиентов;\n"
-            "• уведомления о новых записях в Telegram;\n"
-            "• кабинет с заявками и базой клиентов;\n"
-            "• управление услугами, расписанием и настройками.\n\n"
-            f'Сначала посмотрите <a href="{PUBLIC_URL}/demo">демонстрацию BookingOS</a>.\n'
-            "Когда будете готовы, продолжите оформление: выберите тариф, оплатите переводом "
-            "и отправьте чек боту. После проверки он автоматически выдаст код активации."
+        "chat_id":int(chat_id),
+        "text":(
+            "🏢 <b>Подключение BookingOS для вашего бизнеса</b>\n\n"
+            "Посмотрите демонстрацию, затем выберите тариф и отправьте заявку на создание кабинета.\n\n"
+            "✅ Заявка будет рассмотрена в течение 24 часов. Менеджер свяжется с вами в этом чате, "
+            "согласует детали и сообщит дальнейшие шаги.\n\n"
+            "После одобрения вы получите одноразовый код. Его нужно будет ввести на сайте BookingOS. "
+            "Чеки и скриншоты отправлять не требуется."
         ),
-        "parse_mode": "HTML",
-        "reply_markup": {"inline_keyboard": [
-            [{"text": "Я понял, продолжить", "web_app": {"url": OWNER_APP_URL}}],
-            [{"text": "🎬 Посмотреть демо", "url": PUBLIC_URL + "/demo"}],
+        "parse_mode":"HTML",
+        "reply_markup":{"inline_keyboard":[
+            [{"text":"🎬 Посмотреть демо","url":PUBLIC_URL+"/demo"}],
+            [{"text":"📨 Выбрать тариф и подать заявку","web_app":{"url":OWNER_APP_URL}}],
         ]},
     })
 
 
-def _amount_candidates(ocr_text: str) -> set[int]:
-    result: set[int] = set()
-    pattern = r"(?<!\d)(?:\d{1,3}(?:[\s\u00a0.]\d{3})+|\d{4,5})(?:[,.]\d{2})?(?!\d)"
-    for raw in re.findall(pattern, ocr_text):
-        digits = re.sub(r"\D", "", raw)
-        if len(digits) > 4 and digits.endswith("00"):
-            digits = digits[:-2]
-        if digits.isdigit():
-            result.add(int(digits))
-    return result
-
-
 async def process_receipt_message(message: dict, chat_id: int, telegram_user_id: int, username: str | None):
-    order = await booking_api({"action": "get_pending_payment_order", "telegram_user_id": int(telegram_user_id)})
-    if not isinstance(order, dict) or not order.get("id"):
-        await send_plain_message(chat_id, "Не нашёл активный заказ на оплату. Нажмите /cabinet и выберите тариф.")
-        return
-
-    # An approved payment can recover code delivery if the previous message failed.
-    if order.get("status") == "approved":
-        approved = order
-    else:
-        photo = message.get("photo") or []
-        document = message.get("document") or {}
-        file_id = photo[-1].get("file_id") if photo else document.get("file_id")
-        unique_id = photo[-1].get("file_unique_id") if photo else document.get("file_unique_id")
-        if document and not str(document.get("mime_type") or "").lower().startswith("image/"):
-            file_id = None
-        # Do not download or inspect the image: only confirm Telegram sent an image.
-        if not file_id or not unique_id:
-            await send_plain_message(chat_id, "Отправьте чек как фотографию или изображение.")
-            return
-        try:
-            await booking_api({
-                "action": "submit_payment_receipt",
-                "telegram_user_id": int(telegram_user_id),
-                "payment_order_id": str(order["id"]),
-                "receipt_file_unique_id": str(unique_id),
-            })
-        except ApiError as error:
-            if error.status_code == 409:
-                await send_plain_message(chat_id, "Этот файл уже прикреплён к другому заказу или срок заказа истёк. Проверьте /cabinet.")
-                return
-            raise
-        await send_plain_message(
-            chat_id,
-            "✅ Изображение получено. Распознавание отключено. Мы проверим поступление перевода и после подтверждения отправим одноразовый код активации. Чтобы получить код после проверки, отправьте /cabinet."
-        )
-        return
-
-    await booking_api({
-        "action": "start_owner_draft",
-        "telegram_user_id": int(telegram_user_id),
-        "chat_id": int(chat_id),
-        "telegram_username": username,
-    })
-    await issue_owner_code(
-        int(chat_id),
-        int(telegram_user_id),
-        username,
-        str(order.get("business_name") or "Мой бизнес"),
-        str(approved.get("id") or order["id"]),
-        str(order.get("plan_code") or ""),
+    await send_plain_message(
+        chat_id,
+        "Для подключения BookingOS чеки и фотографии не нужны. Нажмите /cabinet, выберите тариф и отправьте заявку. Менеджер свяжется с вами в течение 24 часов."
     )
 
 
@@ -689,75 +634,110 @@ async def activation_guide():
 
 @app.post("/api/owner/status")
 async def api_owner_status(request: Request):
-    user = require_webapp_user(request)
+    user=require_webapp_user(request)
     try:
-        current = await booking_api({"action": "check_business_for_telegram", "telegram_user_id": int(user["id"])})
+        current=await booking_api({"action":"check_business_for_telegram","telegram_user_id":int(user["id"])})
+        pending=await booking_api({"action":"get_pending_payment_order","telegram_user_id":int(user["id"])})
     except ApiError:
-        raise HTTPException(status_code=503, detail="Не удалось проверить статус кабинета.")
-    if not isinstance(current, dict) or not current.get("exists"):
-        return {"exists": False}
-    business = current.get("business") or {}
-    return {
-        "exists": True,
-        "business": {
-            "name": business.get("name"),
-            "license_status": business.get("license_status"),
-            "license_plan": business.get("license_plan"),
-            "license_expires_at": business.get("license_expires_at"),
-        },
-    }
+        raise HTTPException(status_code=503,detail="Не удалось проверить статус кабинета.")
+    exists=isinstance(current,dict) and bool(current.get("exists"))
+    response={"exists":exists}
+    if exists:
+        business=current.get("business") or {}
+        response["business"]={
+            "name":business.get("name"),"license_status":business.get("license_status"),
+            "license_plan":business.get("license_plan"),"license_expires_at":business.get("license_expires_at"),
+        }
+    if isinstance(pending,dict) and pending.get("status")=="pending":
+        response["pending_request"]={
+            "id":pending.get("id"),"business_name":pending.get("business_name"),
+            "plan_code":pending.get("plan_code"),"created_at":pending.get("created_at"),
+            "expires_at":pending.get("expires_at"),
+        }
+    return response
 
 
 @app.post("/api/owner/order")
 async def api_owner_create_order(request: Request):
-    user = require_webapp_user(request)
-    enforce_rate_limit("owner-order-ip", get_client_ip(request), 6, 300, "Слишком много попыток. Попробуйте позже.")
-    if not PAYMENT_CARD_DIGITS or len(PAYMENT_CARD_DIGITS) < 13:
-        raise HTTPException(status_code=503, detail="Реквизиты оплаты пока не настроены.")
-    payload = await read_json_payload(request, 8192, "Некорректные данные заказа.")
-    plan_code = str(payload.get("plan_code", "") if isinstance(payload, dict) else "")
-    requested_name = " ".join(str(payload.get("business_name", "") if isinstance(payload, dict) else "").split()).strip()
+    user=require_webapp_user(request)
+    enforce_rate_limit("owner-order-ip",get_client_ip(request),6,300,"Слишком много попыток. Попробуйте позже.")
+    payload=await read_json_payload(request,8192,"Некорректные данные заявки.")
+    plan_code=str(payload.get("plan_code","") if isinstance(payload,dict) else "")
+    requested_name=" ".join(str(payload.get("business_name","") if isinstance(payload,dict) else "").split()).strip()
     if plan_code not in OWNER_PLANS:
-        raise HTTPException(status_code=400, detail="Выберите один из доступных тарифов.")
+        raise HTTPException(status_code=400,detail="Выберите один из доступных тарифов.")
+    if not MANAGER_TELEGRAM_ID.isdigit():
+        logger.error("BookingOS manager Telegram ID is not configured")
+        raise HTTPException(status_code=503,detail="Приём заявок временно недоступен. Попробуйте позже.")
     try:
-        current = await booking_api({"action": "check_business_for_telegram", "telegram_user_id": int(user["id"])})
-        existing_business = current.get("business") if isinstance(current, dict) and current.get("exists") else None
-        business_name = str(existing_business.get("name") if existing_business else requested_name).strip()
-        if len(business_name) < 2 or len(business_name) > 120:
-            raise HTTPException(status_code=400, detail="Введите название бизнеса (от 2 до 120 символов).")
-        order = await booking_api({
-            "action": "create_payment_order",
-            "telegram_user_id": int(user["id"]),
-            "chat_id": int(user["id"]),
-            "telegram_username": user.get("username"),
-            "business_name": business_name,
-            "plan_code": plan_code,
+        current=await booking_api({"action":"check_business_for_telegram","telegram_user_id":int(user["id"])})
+        existing=current.get("business") if isinstance(current,dict) and current.get("exists") else None
+        business_name=str(existing.get("name") if existing else requested_name).strip()
+        if len(business_name)<2 or len(business_name)>120:
+            raise HTTPException(status_code=400,detail="Введите название бизнеса (от 2 до 120 символов).")
+        order=await booking_api({
+            "action":"create_payment_order","telegram_user_id":int(user["id"]),"chat_id":int(user["id"]),
+            "telegram_username":user.get("username"),"telegram_first_name":user.get("first_name"),
+            "telegram_last_name":user.get("last_name"),"business_name":business_name,"plan_code":plan_code,
         })
     except ApiError as error:
-        if error.status_code == 409:
-            raise HTTPException(status_code=409, detail="У вас уже есть неоплаченный заказ или другая активная заявка. Завершите её через /cabinet.")
-        raise HTTPException(status_code=503, detail="Не удалось создать заказ. Попробуйте ещё раз.")
-    amount = OWNER_PLANS[plan_code]["amount"]
-    card_display = " ".join(PAYMENT_CARD_DIGITS[i:i+4] for i in range(0, len(PAYMENT_CARD_DIGITS), 4))
+        if error.status_code==409:
+            raise HTTPException(status_code=409,detail="У вас уже есть активная заявка или одобренный запрос. Проверьте сообщения от BookingOS в Telegram.")
+        logger.warning("Could not create BookingOS application")
+        raise HTTPException(status_code=503,detail="Не удалось отправить заявку. Попробуйте ещё раз.")
+    if not isinstance(order,dict) or not order.get("id"):
+        raise HTTPException(status_code=503,detail="Не удалось сохранить заявку. Попробуйте ещё раз.")
+    plan=OWNER_PLANS[plan_code]
+    full_name=" ".join(part for part in [str(user.get("first_name") or "").strip(),str(user.get("last_name") or "").strip()] if part).strip() or "Пользователь Telegram"
+    username=str(user.get("username") or "").strip()
+    username_text="@"+html.escape(username) if username else "не указан"
+    request_time=order.get("created_at") or datetime.now(timezone.utc).isoformat()
     try:
-        await telegram_call("sendMessage", {
-            "chat_id": int(user["id"]), "parse_mode": "HTML",
-            "text": ("💳 <b>Заказ BookingOS создан</b>\n\n"
-                     f"Тариф: <b>{html.escape(OWNER_PLANS[plan_code]['title'])}</b>\n"
-                     f"Сумма: <b>{amount:,} ₽</b>\n"
-                     "💳 <b>Переведите эту сумму на указанную ниже карту СберБанка:</b>\n"
-                     f"<code>{html.escape(card_display)}</code>\n\n"
-                     "🔒 <b>Почему переводом?</b> Оплата проходит напрямую через приложение вашего банка. Вам не нужно вводить данные своей карты на сайте BookingOS или передавать их нам. Никому не сообщайте PIN, CVV и коды из SMS.\n\n"
-                     "После перевода отправьте изображение чека в этот чат одним сообщением. "
-                     "После получения изображения мы проверим поступление перевода и отправим код активации. "
-                     "Вы получите код активации и доступ к личному кабинету."),
+        request_time=datetime.fromisoformat(str(request_time).replace("Z","+00:00")).astimezone(ZoneInfo("Europe/Amsterdam")).strftime("%d.%m.%Y %H:%M")
+    except Exception:
+        request_time=str(request_time)
+    request_type="Продление действующего кабинета" if order.get("business_id") else "Новое подключение"
+    manager_text=(
+        "📨 <b>Новая заявка BookingOS</b>\n\n"
+        f"<b>Тип:</b> {html.escape(request_type)}\n"
+        f"<b>Компания:</b> {html.escape(business_name)}\n"
+        f"<b>Тариф:</b> {html.escape(plan['title'])}\n"
+        f"<b>Стоимость:</b> {plan['amount']:,} ₽\n\n"
+        f"<b>Клиент:</b> <a href=\"tg://user?id={int(user['id'])}\">{html.escape(full_name)}</a>\n"
+        f"<b>Telegram:</b> {username_text}\n"
+        f"<b>Telegram ID:</b> <code>{int(user['id'])}</code>\n"
+        f"<b>Время заявки:</b> {html.escape(request_time)}\n"
+        f"<b>Номер заявки:</b> <code>{html.escape(str(order['id']))}</code>\n\n"
+        "Свяжитесь с клиентом и согласуйте оплату. После подтверждения поступления денег нажмите «Одобрить и выдать код»."
+    )
+    try:
+        await telegram_call("sendMessage",{
+            "chat_id":int(MANAGER_TELEGRAM_ID),"text":manager_text,"parse_mode":"HTML",
+            "reply_markup":{"inline_keyboard":[
+                [{"text":"✅ Одобрить и выдать код","callback_data":"request:approve:"+str(order["id"])}],
+                [{"text":"✖️ Отклонить заявку","callback_data":"request:reject:"+str(order["id"])}],
+            ]},
+        })
+        await booking_api({"action":"mark_application_notified","payment_order_id":str(order["id"]),
+                           "manager_telegram_user_id":int(MANAGER_TELEGRAM_ID)})
+    except Exception:
+        logger.exception("Could not notify BookingOS manager for application %s",order["id"])
+        raise HTTPException(status_code=503,detail="Заявка создана, но не удалось уведомить менеджера. Напишите нам в Telegram.")
+    try:
+        await telegram_call("sendMessage",{
+            "chat_id":int(user["id"]),"parse_mode":"HTML",
+            "text":(
+                "✅ <b>Ваша заявка на создание кабинета BookingOS успешно принята!</b>\n\n"
+                f"Компания: <b>{html.escape(business_name)}</b>\nТариф: <b>{html.escape(plan['title'])}</b>\n\n"
+                "Менеджер рассмотрит заявку в течение 24 часов и свяжется с вами в этом чате. "
+                "После согласования и подтверждения оплаты вы получите одноразовый код для активации кабинета. "
+                "Чек или скриншот отправлять не нужно."
+            ),
         })
     except Exception:
-        logger.warning("Could not send payment instructions to Telegram user")
-    return {"order_id": order.get("id") if isinstance(order, dict) else None,
-            "amount_rub": amount, "plan_code": plan_code, "plan_title": OWNER_PLANS[plan_code]["title"],
-            "card_number": card_display, "card_holder": PAYMENT_CARD_HOLDER,
-            "bot_url": "https://t.me/" + BOT_USERNAME}
+        logger.warning("Could not send application confirmation to Telegram user %s",int(user["id"]))
+    return {"request_id":order["id"],"business_name":business_name,"plan_code":plan_code,
+            "plan_title":plan["title"],"status":"pending"}
 
 
 @app.post("/api/owner/redeem")
@@ -962,6 +942,44 @@ async def telegram_webhook(request: Request):
                 sender = callback.get("from") or {}
                 await send_owner_intro(int(chat_id), int(sender.get("id") or chat_id), sender.get("username"))
                 return {"ok": True}
+            if callback_action == "request":
+                sender=callback.get("from") or {}
+                sender_id=int(sender.get("id") or 0)
+                if not MANAGER_TELEGRAM_ID.isdigit() or sender_id!=int(MANAGER_TELEGRAM_ID):
+                    await send_plain_message(int(chat_id),"Эта кнопка доступна только менеджеру BookingOS.")
+                    return {"ok":True}
+                decision,_,request_id=str(callback_slug).partition(":")
+                if decision not in ("approve","reject") or not re.fullmatch(r"[0-9a-f-]{36}",request_id,flags=re.IGNORECASE):
+                    await send_plain_message(int(chat_id),"Некорректная заявка.")
+                    return {"ok":True}
+                if decision=="approve":
+                    approved=await booking_api({"action":"manager_approve_payment_order","payment_order_id":request_id,
+                                                "manager_telegram_user_id":sender_id})
+                    if not isinstance(approved,dict) or not approved.get("id"):
+                        raise ApiError("Invalid approved application")
+                    customer_chat_id=int(approved.get("telegram_chat_id") or approved.get("telegram_user_id"))
+                    customer_user_id=int(approved["telegram_user_id"])
+                    await issue_owner_code(customer_chat_id,customer_user_id,approved.get("telegram_username"),
+                                           str(approved.get("business_name") or "Мой бизнес"),str(approved["id"]),
+                                           str(approved.get("plan_code") or ""))
+                    await send_plain_message(int(chat_id),"✅ Заявка одобрена. Одноразовый код отправлен клиенту.")
+                else:
+                    rejected=await booking_api({"action":"manager_reject_payment_order","payment_order_id":request_id,
+                                                "manager_telegram_user_id":sender_id})
+                    if not isinstance(rejected,dict) or not rejected.get("id"):
+                        raise ApiError("Invalid rejected application")
+                    customer_chat_id=int(rejected.get("telegram_chat_id") or rejected.get("telegram_user_id"))
+                    await send_plain_message(customer_chat_id,
+                        "К сожалению, ваша заявка на подключение BookingOS отклонена. Напишите менеджеру в этот чат, чтобы уточнить детали.")
+                    await send_plain_message(int(chat_id),"Заявка отклонена. Клиенту отправлено уведомление.")
+                try:
+                    await telegram_call("editMessageReplyMarkup",{
+                        "chat_id":int(chat_id),"message_id":int(message_data.get("message_id")),
+                        "reply_markup":{"inline_keyboard":[]},
+                    })
+                except Exception:
+                    logger.warning("Could not remove manager decision buttons")
+                return {"ok":True}
             if callback_slug:
                 business = await get_business_by_slug(callback_slug)
             else:
