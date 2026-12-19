@@ -44,7 +44,7 @@ PAYMENT_CARD_HOLDER = os.getenv("PAYMENT_CARD_HOLDER", "").strip()
 PAYMENT_CARD_DIGITS = re.sub(r"\D", "", PAYMENT_CARD_NUMBER)
 try:
     import numpy as np
-    from PIL import Image, ImageOps, ImageEnhance
+    from PIL import Image, ImageOps, ImageEnhance, ImageDraw, ImageFont
     from rapidocr import EngineType, ModelType, OCRVersion, RapidOCR
 except Exception:
     np = None
@@ -322,6 +322,60 @@ async def connect_telegram(chat_id: int, telegram_user_id: int, username: str | 
 
 
 
+def render_activation_guide_image():
+    if not Image or not ImageDraw or not ImageFont:
+        return None
+    image_path = STATIC_DIR / "activation-guide.png"
+    try:
+        if image_path.exists():
+            return image_path
+        image = Image.new("RGB", (1080, 1350), "#E9F0F6")
+        draw = ImageDraw.Draw(image)
+        regular_candidates = [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+        ]
+        bold_candidates = [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+        ]
+        regular_path = next((p for p in regular_candidates if Path(p).exists()), None)
+        bold_path = next((p for p in bold_candidates if Path(p).exists()), regular_path)
+        if not regular_path:
+            return None
+        font = lambda size: ImageFont.truetype(regular_path, size=size)
+        bold = lambda size: ImageFont.truetype(bold_path, size=size)
+        draw.rounded_rectangle((55, 45, 1025, 1305), radius=42, fill="#FFFFFF", outline="#DDE7F0", width=4)
+        draw.rounded_rectangle((95, 85, 185, 175), radius=28, fill="#3185CE")
+        draw.text((124, 101), "B", font=bold(55), fill="#FFFFFF")
+        draw.text((215, 91), "BookingOS", font=bold(40), fill="#202D42")
+        draw.text((215, 142), "ЛИЧНЫЙ КАБИНЕТ ВЛАДЕЛЬЦА", font=font(19), fill="#7B8DA2")
+        draw.text((100, 235), "Как активировать кабинет", font=bold(47), fill="#202D42")
+        draw.text((100, 310), "Скопируйте 12-значный код из сообщения бота", font=font(25), fill="#718096")
+        draw.rounded_rectangle((90, 405, 990, 1050), radius=36, fill="#F8FBFE", outline="#E0E9F2", width=4)
+        draw.text((145, 470), "ДОСТУП К BOOKINGOS", font=bold(18), fill="#7890A8")
+        draw.text((145, 535), "Одноразовый код", font=bold(36), fill="#202D42")
+        draw.text((145, 620), "ВСТАВЬТЕ СЮДА КОД ИЗ TELEGRAM", font=bold(20), fill="#6F8094")
+        draw.rounded_rectangle((130, 685, 950, 815), radius=20, fill="#FFFFFF", outline="#3185CE", width=6)
+        draw.text((205, 724), "A B C D E F G H J K L M", font=bold(31), fill="#9AABC0")
+        # Pointer to the code field.
+        draw.line((540, 940, 540, 840), fill="#E08A32", width=12)
+        draw.polygon([(510, 855), (570, 855), (540, 825)], fill="#E08A32")
+        draw.text((230, 950), "← ВВЕДИТЕ КОД В ЭТО ПОЛЕ", font=bold(24), fill="#CE7727")
+        draw.rounded_rectangle((130, 1110, 950, 1210), radius=22, fill="#3185CE")
+        button_text = "Создать и открыть кабинет"
+        box = draw.textbbox((0, 0), button_text, font=bold(30))
+        text_width = box[2] - box[0]
+        draw.text(((1080 - text_width) / 2, 1141), button_text, font=bold(30), fill="#FFFFFF")
+        image.save(image_path, format="PNG", optimize=True)
+        return image_path
+    except Exception:
+        logger.exception("Could not render activation guide image")
+        return None
+
+
 async def issue_owner_code(chat_id: int, telegram_user_id: int, username: str | None,
                           business_name: str, payment_order_id: str, plan_code: str):
     clean_name = " ".join(str(business_name).split()).strip()
@@ -338,6 +392,16 @@ async def issue_owner_code(chat_id: int, telegram_user_id: int, username: str | 
         "payment_order_id": payment_order_id,
         "plan_code": plan_code,
     })
+    try:
+        guide_image = await asyncio.to_thread(render_activation_guide_image)
+        if guide_image:
+            await telegram_call("sendPhoto", {
+                "chat_id": int(chat_id),
+                "photo": PUBLIC_URL + "/static/activation-guide.png",
+                "caption": "Куда вставить код на сайте BookingOS: скопируйте код из следующего сообщения и введите его в выделенное поле.",
+            })
+    except Exception:
+        logger.warning("Could not send activation guide image")
     await telegram_call("sendMessage", {
         "chat_id": int(chat_id),
         "text": (
