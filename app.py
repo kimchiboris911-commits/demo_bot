@@ -8,7 +8,7 @@ import re
 import secrets
 import asyncio
 import io
-import shutil
+from threading import Lock
 from time import monotonic
 from datetime import date, datetime, time, timedelta, timezone
 from contextlib import asynccontextmanager
@@ -42,13 +42,37 @@ ACTIVATION_GUIDE_URL = PUBLIC_URL + "/activation-guide"
 PAYMENT_CARD_NUMBER = os.getenv("PAYMENT_CARD_NUMBER", "").strip()
 PAYMENT_CARD_HOLDER = os.getenv("PAYMENT_CARD_HOLDER", "").strip()
 PAYMENT_CARD_DIGITS = re.sub(r"\D", "", PAYMENT_CARD_NUMBER)
-OCR_ENGINE_PATH = shutil.which("tesseract")
 try:
+    import numpy as np
     from PIL import Image, ImageOps, ImageEnhance
-    import pytesseract
+    from rapidocr import EngineType, ModelType, OCRVersion, RapidOCR
 except Exception:
+    np = None
     Image = ImageOps = ImageEnhance = None
-    pytesseract = None
+    EngineType = ModelType = OCRVersion = RapidOCR = None
+
+_OCR_ENGINE = None
+_OCR_ENGINE_LOCK = Lock()
+
+def _get_ocr_engine():
+    global _OCR_ENGINE
+    if _OCR_ENGINE is not None:
+        return _OCR_ENGINE
+    if RapidOCR is None:
+        raise RuntimeError("RapidOCR dependencies are unavailable")
+    with _OCR_ENGINE_LOCK:
+        if _OCR_ENGINE is None:
+            _OCR_ENGINE = RapidOCR(params={
+                "Det.engine_type": EngineType.ONNXRUNTIME,
+                "Det.lang_type": "multi",
+                "Det.model_type": ModelType.TINY,
+                "Det.ocr_version": OCRVersion.PPOCRV6,
+                "Rec.engine_type": EngineType.ONNXRUNTIME,
+                "Rec.lang_type": "cyrillic",
+                "Rec.model_type": ModelType.MOBILE,
+                "Rec.ocr_version": OCRVersion.PPOCRV5,
+            })
+    return _OCR_ENGINE
 OWNER_PLANS = {
     "month_1": {"title": "1 месяц", "amount": 1999},
     "month_3": {"title": "3 месяца", "amount": 2690},
@@ -397,33 +421,56 @@ def _amount_candidates(ocr_text: str) -> set[int]:
 
 
 def verify_receipt_image(image_bytes: bytes, expected_amount: int, card_last4: str) -> dict:
-    if not pytesseract or not Image or not OCR_ENGINE_PATH:
+    if RapidOCR is None or Image is None or np is None:
         return {"ok": False, "reason": "ocr_unavailable"}
     try:
         with Image.open(io.BytesIO(image_bytes)) as source:
             image = ImageOps.exif_transpose(source).convert("RGB")
-            image.thumbnail((2600, 2600))
-            image = ImageEnhance.Contrast(image).enhance(1.5)
-            try:
-                text = pytesseract.image_to_string(image, lang="rus+eng", config="--psm 6")
-            except Exception:
-                text = pytesseract.image_to_string(image, lang="eng", config="--psm 6")
-    except Exception:
+            image.thumbnail((2200, 2200))
+            image = ImageEnhance.Contrast(image).enhance(1.35)
+            # RapidOCR expects an OpenCV-style BGR array.
+            image_array = np.asarray(image)[:, :, ::-1].copy()
+        result = _get_ocr_engine()(image_array)
+        texts = list(getattr(result, "txts", None) or [])
+        boxes = list(getattr(result, "boxes", None) or [])
+        scores = list(getattr(result, "scores", None) or [])
+        if scores:
+            accepted = [
+                (box, str(text))
+                for box, text, score in zip(boxes, texts, scores)
+                if float(score) >= 0.35
+            ]
+        else:
+            accepted = list(zip(boxes, [str(value) for value in texts]))
+        if accepted and boxes:
+            def vertical_position(item):
+                box = np.asarray(item[0], dtype=float)
+                return float(box[:, 1].mean()) if box.ndim == 2 and box.shape[1] >= 2 else 0.0
+            accepted.sort(key=vertical_position)
+            lines = [text for _, text in accepted]
+        else:
+            lines = [str(value) for value in texts]
+        ocr_text = "\n".join(lines)
+    except Exception as error:
+        logger.warning("Receipt OCR failed closed: %s", type(error).__name__)
+        return {"ok": False, "reason": "ocr_error"}
+
+    if not ocr_text.strip():
         return {"ok": False, "reason": "unreadable"}
-    amount_ok = int(expected_amount) in _amount_candidates(text)
-    lines = text.splitlines()
+    amount_ok = int(expected_amount) in _amount_candidates(ocr_text)
     recipient_context = []
     for i, line in enumerate(lines):
-        if re.search(r"получ|зачисл|на\s+карт|перевод|recipient|receiver|to\s+card|card\s+number", line, re.I):
-            if not re.search(r"отправ|payer|sender|from\s+card", line, re.I):
-                recipient_context.extend(lines[i:i + 3])
+        if re.search(r"получ|зачисл|на\s+карт|перевод|recipient|receiver|to\s+card|card\s+number|кому", line, re.I):
+            if not re.search(r"отправ|payer|sender|from\s+card|списан", line, re.I):
+                recipient_context.extend(lines[i:i + 4])
     recipient_digits = re.sub(r"\D", "", " ".join(recipient_context))
     card_ok = bool(card_last4 and card_last4 in recipient_digits)
-    return {"ok": amount_ok and card_ok,
-            "reason": "ok" if amount_ok and card_ok else ("amount_mismatch" if not amount_ok else "recipient_mismatch"),
-            "amount": int(expected_amount) if amount_ok else None,
-            "recipient_last4": card_last4 if card_ok else None}
-
+    return {
+        "ok": amount_ok and card_ok,
+        "reason": "ok" if amount_ok and card_ok else ("amount_mismatch" if not amount_ok else "recipient_mismatch"),
+        "amount": int(expected_amount) if amount_ok else None,
+        "recipient_last4": card_last4 if card_ok else None,
+    }
 
 async def download_telegram_file(file_id: str) -> bytes:
     info = await telegram_call("getFile", {"file_id": file_id})
@@ -460,7 +507,10 @@ async def process_receipt_message(message: dict, chat_id: int, telegram_user_id:
     check = await asyncio.to_thread(verify_receipt_image, image_bytes, int(order.get("amount_rub") or 0),
                                     PAYMENT_CARD_DIGITS[-4:] if len(PAYMENT_CARD_DIGITS) >= 4 else "")
     if check.get("reason") == "ocr_unavailable":
-        await send_plain_message(chat_id, "На сервере пока не доступен движок распознавания чеков. Код не выдан.")
+        await send_plain_message(chat_id, "На сервере пока не доступны компоненты распознавания чеков. Код не выдан.")
+        return
+    if check.get("reason") == "ocr_error":
+        await send_plain_message(chat_id, "Не удалось запустить распознавание чека. Код не выдан. Отправьте более чёткий скриншот немного позже.")
         return
     if not check.get("ok"):
         message_text = ("Сумма в чеке не совпала с выбранным тарифом. Проверьте сумму и отправьте чёткий скриншот."
@@ -624,7 +674,7 @@ async def health():
         "status": "ok",
         "telegram_configured": bool(BOT_TOKEN),
         "booking_api_configured": bool(BOOKING_API_URL and BOOKING_API_KEY),
-        "receipt_ocr_available": bool(OCR_ENGINE_PATH and pytesseract and Image),
+        "receipt_ocr_available": bool(RapidOCR and EngineType and ModelType and OCRVersion and Image and np),
         "multi_business": True,
     }
 
