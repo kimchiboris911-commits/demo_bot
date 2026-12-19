@@ -71,12 +71,10 @@
  * Button
  * ===================================================================== */
 .lg-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  height: 50px; padding: 0 24px;
-  border: 0; border-radius: 999px;
-  font-family: inherit; font-weight: 600; font-size: 17px; line-height: 1; color: #fff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, .3);
-  cursor: pointer; overflow: hidden;
+  /* Keep each page's original button geometry; Liquid Glass only adds the surface effect. */
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
   -webkit-tap-highlight-color: transparent;
   transition: transform .5s cubic-bezier(.25, 1.6, .4, 1);
 }
