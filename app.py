@@ -457,7 +457,12 @@ def verify_receipt_image(image_bytes: bytes, expected_amount: int, card_last4: s
 
     if not ocr_text.strip():
         return {"ok": False, "reason": "unreadable"}
-    amount_ok = int(expected_amount) in _amount_candidates(ocr_text)
+    amount_context = []
+    for i, line in enumerate(lines):
+        if re.search(r"сумм|итого|перевед|зачисл|получено|оплат|amount|total|payment|transfer", line, re.I):
+            amount_context.extend(lines[max(0, i - 1):i + 4])
+    amount_source = "\n".join(amount_context) if amount_context else ocr_text
+    amount_ok = int(expected_amount) in _amount_candidates(amount_source)
     recipient_context = []
     for i, line in enumerate(lines):
         if re.search(r"получ|зачисл|на\s+карт|перевод|recipient|receiver|to\s+card|card\s+number|кому", line, re.I):
