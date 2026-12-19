@@ -34,6 +34,7 @@ BOOKING_API_URL = os.getenv("BOOKING_API_URL", "").strip().rstrip("/")
 BOOKING_API_KEY = os.getenv("BOOKING_API_KEY", "").strip()
 WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
 PUBLIC_URL = os.getenv("RENDER_EXTERNAL_URL", "https://telegram-business-assistant.onrender.com").rstrip("/")
+DEMO_URL = os.getenv("BOOKINGOS_DEMO_URL", "https://bookingos-demo.onrender.com/demo").strip()
 WEBAPP_URL = PUBLIC_URL + "/app"
 OWNER_APP_URL = PUBLIC_URL + "/owner"
 ACTIVATION_GUIDE_URL = PUBLIC_URL + "/activation-guide"
@@ -422,7 +423,7 @@ async def send_owner_intro(chat_id: int, telegram_user_id: int, username: str | 
                 "Повторно отправлять заявку или чек не нужно."
             ),
             "parse_mode": "HTML",
-            "reply_markup": {"inline_keyboard": [[{"text": "🎬 Посмотреть демо", "url": PUBLIC_URL + "/demo"}]]},
+            "reply_markup": {"inline_keyboard": [[{"text": "🎬 Посмотреть демо", "url": DEMO_URL}]]},
         })
         return
     status = await booking_api({"action": "check_business_for_telegram", "telegram_user_id": int(telegram_user_id)})
@@ -443,7 +444,7 @@ async def send_owner_intro(chat_id: int, telegram_user_id: int, username: str | 
             "parse_mode":"HTML",
             "reply_markup":{"inline_keyboard":[
                 [{"text":"🔄 Выбрать тариф и подать заявку","web_app":{"url":OWNER_APP_URL}}],
-                [{"text":"🎬 Посмотреть демо","url":PUBLIC_URL+"/demo"}],
+                [{"text":"🎬 Посмотреть демо","url":DEMO_URL}],
             ]},
         })
         return
@@ -461,7 +462,7 @@ async def send_owner_intro(chat_id: int, telegram_user_id: int, username: str | 
         ),
         "parse_mode":"HTML",
         "reply_markup":{"inline_keyboard":[
-            [{"text":"🎬 Посмотреть демо","url":PUBLIC_URL+"/demo"}],
+            [{"text":"🎬 Посмотреть демо","url":DEMO_URL}],
             [{"text":"📨 Выбрать тариф и подать заявку","web_app":{"url":OWNER_APP_URL}}],
         ]},
     })
