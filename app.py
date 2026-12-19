@@ -7,8 +7,6 @@ import logging
 import re
 import secrets
 import asyncio
-import io
-from threading import Lock
 from time import monotonic
 from datetime import date, datetime, time, timedelta, timezone
 from contextlib import asynccontextmanager
@@ -43,36 +41,10 @@ PAYMENT_CARD_NUMBER = os.getenv("PAYMENT_CARD_NUMBER", "").strip()
 PAYMENT_CARD_HOLDER = os.getenv("PAYMENT_CARD_HOLDER", "").strip()
 PAYMENT_CARD_DIGITS = re.sub(r"\D", "", PAYMENT_CARD_NUMBER)
 try:
-    import numpy as np
-    from PIL import Image, ImageOps, ImageEnhance, ImageDraw, ImageFont
-    from rapidocr import EngineType, ModelType, OCRVersion, RapidOCR
+    from PIL import Image, ImageDraw, ImageFont
 except Exception:
-    np = None
-    Image = ImageOps = ImageEnhance = ImageDraw = ImageFont = None
-    EngineType = ModelType = OCRVersion = RapidOCR = None
+    Image = ImageDraw = ImageFont = None
 
-_OCR_ENGINE = None
-_OCR_ENGINE_LOCK = Lock()
-
-def _get_ocr_engine():
-    global _OCR_ENGINE
-    if _OCR_ENGINE is not None:
-        return _OCR_ENGINE
-    if RapidOCR is None:
-        raise RuntimeError("RapidOCR dependencies are unavailable")
-    with _OCR_ENGINE_LOCK:
-        if _OCR_ENGINE is None:
-            _OCR_ENGINE = RapidOCR(params={
-                "Det.engine_type": EngineType.ONNXRUNTIME,
-                "Det.lang_type": "multi",
-                "Det.model_type": ModelType.TINY,
-                "Det.ocr_version": OCRVersion.PPOCRV6,
-                "Rec.engine_type": EngineType.ONNXRUNTIME,
-                "Rec.lang_type": "cyrillic",
-                "Rec.model_type": ModelType.MOBILE,
-                "Rec.ocr_version": OCRVersion.PPOCRV5,
-            })
-    return _OCR_ENGINE
 OWNER_PLANS = {
     "month_1": {"title": "1 месяц", "amount": 1999},
     "month_3": {"title": "3 месяца", "amount": 2690},
@@ -405,7 +377,7 @@ async def issue_owner_code(chat_id: int, telegram_user_id: int, username: str | 
     await telegram_call("sendMessage", {
         "chat_id": int(chat_id),
         "text": (
-            "✅ <b>Оплата проверена!</b>\n\n"
+            "✅ <b>Изображение получено! Код активации готов.</b>\n\n"
             f"Компания: <b>{html.escape(clean_name)}</b>\n"
             f"Тариф: <b>{html.escape(OWNER_PLANS.get(plan_code, {}).get('title', plan_code))}</b>\n\n"
             f"Ваш одноразовый код активации:\n<code>{code}</code>\n\n"
@@ -503,88 +475,13 @@ def _amount_candidates(ocr_text: str) -> set[int]:
     return result
 
 
-def verify_receipt_image(image_bytes: bytes, expected_amount: int, card_last4: str) -> dict:
-    if RapidOCR is None or Image is None or np is None:
-        return {"ok": False, "reason": "ocr_unavailable"}
-    try:
-        with Image.open(io.BytesIO(image_bytes)) as source:
-            image = ImageOps.exif_transpose(source).convert("RGB")
-            image.thumbnail((2200, 2200))
-            image = ImageEnhance.Contrast(image).enhance(1.35)
-            # RapidOCR expects an OpenCV-style BGR array.
-            image_array = np.asarray(image)[:, :, ::-1].copy()
-        result = _get_ocr_engine()(image_array)
-        raw_texts = getattr(result, "txts", None)
-        raw_boxes = getattr(result, "boxes", None)
-        raw_scores = getattr(result, "scores", None)
-        # RapidOCR returns boxes as a NumPy array; never truth-test arrays.
-        texts = list(raw_texts) if raw_texts is not None else []
-        boxes = list(raw_boxes) if raw_boxes is not None else []
-        scores = list(raw_scores) if raw_scores is not None else []
-        if scores:
-            accepted = [
-                (box, str(text))
-                for box, text, score in zip(boxes, texts, scores)
-                if float(score) >= 0.35
-            ]
-        else:
-            accepted = list(zip(boxes, [str(value) for value in texts]))
-        if accepted and boxes:
-            def vertical_position(item):
-                box = np.asarray(item[0], dtype=float)
-                return float(box[:, 1].mean()) if box.ndim == 2 and box.shape[1] >= 2 else 0.0
-            accepted.sort(key=vertical_position)
-            lines = [text for _, text in accepted]
-        else:
-            lines = [str(value) for value in texts]
-        ocr_text = "\n".join(lines)
-    except Exception:
-        # Keep the receipt contents out of logs; traceback identifies the failing code path.
-        logger.exception("Receipt OCR failed closed")
-        return {"ok": False, "reason": "ocr_error"}
-
-    if not ocr_text.strip():
-        return {"ok": False, "reason": "unreadable"}
-    amount_context = []
-    for i, line in enumerate(lines):
-        if re.search(r"сумм|итого|перевед|зачисл|получено|оплат|amount|total|payment|transfer", line, re.I):
-            amount_context.extend(lines[max(0, i - 1):i + 4])
-    amount_source = "\n".join(amount_context) if amount_context else ocr_text
-    amount_ok = int(expected_amount) in _amount_candidates(amount_source)
-    recipient_context = []
-    for i, line in enumerate(lines):
-        if re.search(r"получ|зачисл|на\s+карт|перевод|recipient|receiver|to\s+card|card\s+number|кому", line, re.I):
-            if not re.search(r"отправ|payer|sender|from\s+card|списан", line, re.I):
-                recipient_context.extend(lines[i:i + 4])
-    recipient_digits = re.sub(r"\D", "", " ".join(recipient_context))
-    card_ok = bool(card_last4 and card_last4 in recipient_digits)
-    return {
-        "ok": amount_ok and card_ok,
-        "reason": "ok" if amount_ok and card_ok else ("amount_mismatch" if not amount_ok else "recipient_mismatch"),
-        "amount": int(expected_amount) if amount_ok else None,
-        "recipient_last4": card_last4 if card_ok else None,
-    }
-
-async def download_telegram_file(file_id: str) -> bytes:
-    info = await telegram_call("getFile", {"file_id": file_id})
-    file_path = (info or {}).get("file_path")
-    if not file_path:
-        raise ApiError("Telegram file path missing")
-    response = await HTTP.get(f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file_path}", timeout=20.0)
-    response.raise_for_status()
-    if len(response.content) > 8 * 1024 * 1024:
-        raise ApiError("receipt_too_large")
-    return response.content
-
-
 async def process_receipt_message(message: dict, chat_id: int, telegram_user_id: int, username: str | None):
     order = await booking_api({"action": "get_pending_payment_order", "telegram_user_id": int(telegram_user_id)})
     if not isinstance(order, dict) or not order.get("id"):
         await send_plain_message(chat_id, "Не нашёл активный заказ на оплату. Нажмите /cabinet и выберите тариф.")
         return
 
-    # If OCR already approved this order but code delivery failed, resume without
-    # asking the user to upload or re-check the receipt.
+    # Recover code delivery if the image was accepted previously.
     if order.get("status") == "approved":
         approved = order
     else:
@@ -592,52 +489,22 @@ async def process_receipt_message(message: dict, chat_id: int, telegram_user_id:
         document = message.get("document") or {}
         file_id = photo[-1].get("file_id") if photo else document.get("file_id")
         unique_id = photo[-1].get("file_unique_id") if photo else document.get("file_unique_id")
-        if document and not str(document.get("mime_type") or "").startswith("image/"):
+        if document and not str(document.get("mime_type") or "").lower().startswith("image/"):
             file_id = None
+        # Telegram's photo/document metadata is the only image check. No file
+        # download, OCR, amount matching, recipient matching, or receipt hashing.
         if not file_id or not unique_id:
             await send_plain_message(chat_id, "Отправьте чек как фотографию или изображение.")
-            return
-        try:
-            image_bytes = await download_telegram_file(str(file_id))
-        except Exception:
-            logger.exception("Could not download receipt image")
-            await send_plain_message(chat_id, "Не получилось загрузить чек. Отправьте изображение ещё раз.")
-            return
-        check = await asyncio.to_thread(
-            verify_receipt_image,
-            image_bytes,
-            int(order.get("amount_rub") or 0),
-            PAYMENT_CARD_DIGITS[-4:] if len(PAYMENT_CARD_DIGITS) >= 4 else "",
-        )
-        if check.get("reason") == "ocr_unavailable":
-            await send_plain_message(chat_id, "На сервере пока не доступны компоненты распознавания чеков. Код не выдан.")
-            return
-        if check.get("reason") == "ocr_error":
-            await send_plain_message(chat_id, "Не удалось запустить распознавание чека. Код не выдан. Отправьте более чёткий скриншот немного позже.")
-            return
-        if not check.get("ok"):
-            message_text = (
-                "Сумма в чеке не совпала с выбранным тарифом. Проверьте сумму и отправьте чёткий скриншот."
-                if check.get("reason") == "amount_mismatch"
-                else "Не удалось подтвердить цифры карты получателя. Отправьте полный чек, где виден получатель."
-                if check.get("reason") == "recipient_mismatch"
-                else "Чек плохо читается. Отправьте скриншот целиком, без обрезки."
-            )
-            await send_plain_message(chat_id, message_text)
             return
         try:
             approved = await booking_api({
                 "action": "approve_payment_order",
                 "telegram_user_id": int(telegram_user_id),
                 "payment_order_id": str(order["id"]),
-                "receipt_file_unique_id": str(unique_id),
-                "receipt_sha256": hashlib.sha256(image_bytes).hexdigest(),
-                "receipt_amount": int(check["amount"]),
-                "recipient_last4": str(check["recipient_last4"]),
             })
         except ApiError as error:
             if error.status_code == 409:
-                await send_plain_message(chat_id, "Этот чек уже использован или заказ истёк. Проверьте заказ через /cabinet.")
+                await send_plain_message(chat_id, "Заказ уже обработан или срок его действия истёк. Проверьте статус через /cabinet.")
                 return
             raise
 
@@ -792,7 +659,7 @@ async def health():
         "status": "ok",
         "telegram_configured": bool(BOT_TOKEN),
         "booking_api_configured": bool(BOOKING_API_URL and BOOKING_API_KEY),
-        "receipt_ocr_available": bool(RapidOCR and EngineType and ModelType and OCRVersion and Image and np),
+        "receipt_photo_activation_enabled": True,
         "multi_business": True,
     }
 
@@ -876,8 +743,8 @@ async def api_owner_create_order(request: Request):
                      "💳 <b>Переведите эту сумму на указанную ниже карту СберБанка:</b>\n"
                      f"<code>{html.escape(card_display)}</code>\n\n"
                      "🔒 <b>Почему переводом?</b> Оплата проходит напрямую через приложение вашего банка. Вам не нужно вводить данные своей карты на сайте BookingOS или передавать их нам. Никому не сообщайте PIN, CVV и коды из SMS.\n\n"
-                     "После перевода отправьте скриншот чека в этот чат одним изображением. "
-                     "После получения чека мы проверим перевод и в течение 1 часа подключим BookingOS. "
+                     "После перевода отправьте изображение чека в этот чат одним сообщением. "
+                     "Как только бот получит изображение, он сразу пришлёт одноразовый код активации. "
                      "Вы получите код активации и доступ к личному кабинету."),
         })
     except Exception:
