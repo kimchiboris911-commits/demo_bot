@@ -1334,10 +1334,16 @@
       });
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.detail||"Не удалось активировать код.");
+      $("authCode").value="";
+      if(result.renewal){
+        const {data:sessionData}=await supabase.auth.getSession();
+        if(sessionData&&sessionData.session)await enterPortal(sessionData.session);
+        showToast("Тариф BookingOS продлён. Бизнес и ссылка сохранены.");
+        return;
+      }
       button.textContent="Создаём кабинет…";
       const {data,error}=await supabase.auth.signInWithPassword({email:result.email,password:result.password});
       if(error)throw error;
-      $("authCode").value="";
       await enterPortal(data.session);
       showToast("Кабинет «"+(result.business_name||"ваш бизнес")+"» создан");
     }catch(error){showBox("authError",error.message||"Не удалось открыть кабинет");}
