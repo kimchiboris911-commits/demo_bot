@@ -514,9 +514,13 @@ def verify_receipt_image(image_bytes: bytes, expected_amount: int, card_last4: s
             # RapidOCR expects an OpenCV-style BGR array.
             image_array = np.asarray(image)[:, :, ::-1].copy()
         result = _get_ocr_engine()(image_array)
-        texts = list(getattr(result, "txts", None) or [])
-        boxes = list(getattr(result, "boxes", None) or [])
-        scores = list(getattr(result, "scores", None) or [])
+        raw_texts = getattr(result, "txts", None)
+        raw_boxes = getattr(result, "boxes", None)
+        raw_scores = getattr(result, "scores", None)
+        # RapidOCR returns boxes as a NumPy array; never truth-test arrays.
+        texts = list(raw_texts) if raw_texts is not None else []
+        boxes = list(raw_boxes) if raw_boxes is not None else []
+        scores = list(raw_scores) if raw_scores is not None else []
         if scores:
             accepted = [
                 (box, str(text))
@@ -534,8 +538,9 @@ def verify_receipt_image(image_bytes: bytes, expected_amount: int, card_last4: s
         else:
             lines = [str(value) for value in texts]
         ocr_text = "\n".join(lines)
-    except Exception as error:
-        logger.warning("Receipt OCR failed closed: %s", type(error).__name__)
+    except Exception:
+        # Keep the receipt contents out of logs; traceback identifies the failing code path.
+        logger.exception("Receipt OCR failed closed")
         return {"ok": False, "reason": "ocr_error"}
 
     if not ocr_text.strip():
