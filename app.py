@@ -577,54 +577,79 @@ async def process_receipt_message(message: dict, chat_id: int, telegram_user_id:
     if not isinstance(order, dict) or not order.get("id"):
         await send_plain_message(chat_id, "Не нашёл активный заказ на оплату. Нажмите /cabinet и выберите тариф.")
         return
-    photo = message.get("photo") or []
-    document = message.get("document") or {}
-    file_id = photo[-1].get("file_id") if photo else document.get("file_id")
-    unique_id = photo[-1].get("file_unique_id") if photo else document.get("file_unique_id")
-    if document and not str(document.get("mime_type") or "").startswith("image/"):
-        file_id = None
-    if not file_id or not unique_id:
-        await send_plain_message(chat_id, "Отправьте чек как фотографию или изображение.")
-        return
-    try:
-        image_bytes = await download_telegram_file(str(file_id))
-    except Exception:
-        logger.exception("Could not download receipt image")
-        await send_plain_message(chat_id, "Не получилось загрузить чек. Отправьте изображение ещё раз.")
-        return
-    check = await asyncio.to_thread(verify_receipt_image, image_bytes, int(order.get("amount_rub") or 0),
-                                    PAYMENT_CARD_DIGITS[-4:] if len(PAYMENT_CARD_DIGITS) >= 4 else "")
-    if check.get("reason") == "ocr_unavailable":
-        await send_plain_message(chat_id, "На сервере пока не доступны компоненты распознавания чеков. Код не выдан.")
-        return
-    if check.get("reason") == "ocr_error":
-        await send_plain_message(chat_id, "Не удалось запустить распознавание чека. Код не выдан. Отправьте более чёткий скриншот немного позже.")
-        return
-    if not check.get("ok"):
-        message_text = ("Сумма в чеке не совпала с выбранным тарифом. Проверьте сумму и отправьте чёткий скриншот."
-                        if check.get("reason") == "amount_mismatch"
-                        else "Не удалось подтвердить цифры карты получателя. Отправьте полный чек, где виден получатель."
-                        if check.get("reason") == "recipient_mismatch"
-                        else "Чек плохо читается. Отправьте скриншот целиком, без обрезки.")
-        await send_plain_message(chat_id, message_text)
-        return
-    try:
-        approved = await booking_api({
-            "action": "approve_payment_order", "telegram_user_id": int(telegram_user_id),
-            "payment_order_id": str(order["id"]), "receipt_file_unique_id": str(unique_id),
-            "receipt_sha256": hashlib.sha256(image_bytes).hexdigest(),
-            "receipt_amount": int(check["amount"]), "recipient_last4": str(check["recipient_last4"]),
-        })
-    except ApiError as error:
-        if error.status_code == 409:
-            await send_plain_message(chat_id, "Этот чек уже использован или заказ истёк. Проверьте заказ через /cabinet.")
+
+    # If OCR already approved this order but code delivery failed, resume without
+    # asking the user to upload or re-check the receipt.
+    if order.get("status") == "approved":
+        approved = order
+    else:
+        photo = message.get("photo") or []
+        document = message.get("document") or {}
+        file_id = photo[-1].get("file_id") if photo else document.get("file_id")
+        unique_id = photo[-1].get("file_unique_id") if photo else document.get("file_unique_id")
+        if document and not str(document.get("mime_type") or "").startswith("image/"):
+            file_id = None
+        if not file_id or not unique_id:
+            await send_plain_message(chat_id, "Отправьте чек как фотографию или изображение.")
             return
-        raise
-    await booking_api({"action": "start_owner_draft", "telegram_user_id": int(telegram_user_id),
-                       "chat_id": int(chat_id), "telegram_username": username})
-    await issue_owner_code(int(chat_id), int(telegram_user_id), username,
-                           str(order.get("business_name") or "Мой бизнес"),
-                           str(approved.get("id") or order["id"]), str(order.get("plan_code") or ""))
+        try:
+            image_bytes = await download_telegram_file(str(file_id))
+        except Exception:
+            logger.exception("Could not download receipt image")
+            await send_plain_message(chat_id, "Не получилось загрузить чек. Отправьте изображение ещё раз.")
+            return
+        check = await asyncio.to_thread(
+            verify_receipt_image,
+            image_bytes,
+            int(order.get("amount_rub") or 0),
+            PAYMENT_CARD_DIGITS[-4:] if len(PAYMENT_CARD_DIGITS) >= 4 else "",
+        )
+        if check.get("reason") == "ocr_unavailable":
+            await send_plain_message(chat_id, "На сервере пока не доступны компоненты распознавания чеков. Код не выдан.")
+            return
+        if check.get("reason") == "ocr_error":
+            await send_plain_message(chat_id, "Не удалось запустить распознавание чека. Код не выдан. Отправьте более чёткий скриншот немного позже.")
+            return
+        if not check.get("ok"):
+            message_text = (
+                "Сумма в чеке не совпала с выбранным тарифом. Проверьте сумму и отправьте чёткий скриншот."
+                if check.get("reason") == "amount_mismatch"
+                else "Не удалось подтвердить цифры карты получателя. Отправьте полный чек, где виден получатель."
+                if check.get("reason") == "recipient_mismatch"
+                else "Чек плохо читается. Отправьте скриншот целиком, без обрезки."
+            )
+            await send_plain_message(chat_id, message_text)
+            return
+        try:
+            approved = await booking_api({
+                "action": "approve_payment_order",
+                "telegram_user_id": int(telegram_user_id),
+                "payment_order_id": str(order["id"]),
+                "receipt_file_unique_id": str(unique_id),
+                "receipt_sha256": hashlib.sha256(image_bytes).hexdigest(),
+                "receipt_amount": int(check["amount"]),
+                "recipient_last4": str(check["recipient_last4"]),
+            })
+        except ApiError as error:
+            if error.status_code == 409:
+                await send_plain_message(chat_id, "Этот чек уже использован или заказ истёк. Проверьте заказ через /cabinet.")
+                return
+            raise
+
+    await booking_api({
+        "action": "start_owner_draft",
+        "telegram_user_id": int(telegram_user_id),
+        "chat_id": int(chat_id),
+        "telegram_username": username,
+    })
+    await issue_owner_code(
+        int(chat_id),
+        int(telegram_user_id),
+        username,
+        str(order.get("business_name") or "Мой бизнес"),
+        str(approved.get("id") or order["id"]),
+        str(order.get("plan_code") or ""),
+    )
 
 
 async def send_start_message(chat_id: int, first_name: str | None = None, business: dict | None = None):
@@ -961,7 +986,27 @@ async def telegram_webhook(request: Request):
             if chat.get("type") != "private" or not telegram_user_id:
                 await send_plain_message(chat_id, "Команда /cabinet работает только в личном чате с ботом.")
             else:
-                await send_owner_intro(int(chat_id), int(telegram_user_id), username)
+                approved_order = await booking_api({
+                    "action": "get_approved_payment_order",
+                    "telegram_user_id": int(telegram_user_id),
+                })
+                if isinstance(approved_order, dict) and approved_order.get("id"):
+                    await booking_api({
+                        "action": "start_owner_draft",
+                        "telegram_user_id": int(telegram_user_id),
+                        "chat_id": int(chat_id),
+                        "telegram_username": username,
+                    })
+                    await issue_owner_code(
+                        int(chat_id),
+                        int(telegram_user_id),
+                        username,
+                        str(approved_order.get("business_name") or "Мой бизнес"),
+                        str(approved_order["id"]),
+                        str(approved_order.get("plan_code") or ""),
+                    )
+                else:
+                    await send_owner_intro(int(chat_id), int(telegram_user_id), username)
             return {"ok": True}
 
         if command in ("/cancel", "/cancel_cabinet"):
