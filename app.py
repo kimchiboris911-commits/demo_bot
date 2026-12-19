@@ -44,11 +44,11 @@ PAYMENT_CARD_HOLDER = os.getenv("PAYMENT_CARD_HOLDER", "").strip()
 PAYMENT_CARD_DIGITS = re.sub(r"\D", "", PAYMENT_CARD_NUMBER)
 try:
     import numpy as np
-    from PIL import Image, ImageOps, ImageEnhance
+    from PIL import Image, ImageOps, ImageEnhance, ImageDraw, ImageFont
     from rapidocr import EngineType, ModelType, OCRVersion, RapidOCR
 except Exception:
     np = None
-    Image = ImageOps = ImageEnhance = None
+    Image = ImageOps = ImageEnhance = ImageDraw = ImageFont = None
     EngineType = ModelType = OCRVersion = RapidOCR = None
 
 _OCR_ENGINE = None
@@ -322,6 +322,60 @@ async def connect_telegram(chat_id: int, telegram_user_id: int, username: str | 
 
 
 
+def render_activation_guide_image():
+    if not Image or not ImageDraw or not ImageFont:
+        return None
+    image_path = STATIC_DIR / "activation-guide.png"
+    try:
+        if image_path.exists():
+            return image_path
+        image = Image.new("RGB", (1080, 1350), "#E9F0F6")
+        draw = ImageDraw.Draw(image)
+        regular_candidates = [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+        ]
+        bold_candidates = [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+        ]
+        regular_path = next((p for p in regular_candidates if Path(p).exists()), None)
+        bold_path = next((p for p in bold_candidates if Path(p).exists()), regular_path)
+        if not regular_path:
+            return None
+        font = lambda size: ImageFont.truetype(regular_path, size=size)
+        bold = lambda size: ImageFont.truetype(bold_path, size=size)
+        draw.rounded_rectangle((55, 45, 1025, 1305), radius=42, fill="#FFFFFF", outline="#DDE7F0", width=4)
+        draw.rounded_rectangle((95, 85, 185, 175), radius=28, fill="#3185CE")
+        draw.text((124, 101), "B", font=bold(55), fill="#FFFFFF")
+        draw.text((215, 91), "BookingOS", font=bold(40), fill="#202D42")
+        draw.text((215, 142), "ЛИЧНЫЙ КАБИНЕТ ВЛАДЕЛЬЦА", font=font(19), fill="#7B8DA2")
+        draw.text((100, 235), "Как активировать кабинет", font=bold(47), fill="#202D42")
+        draw.text((100, 310), "Скопируйте 12-значный код из сообщения бота", font=font(25), fill="#718096")
+        draw.rounded_rectangle((90, 405, 990, 1050), radius=36, fill="#F8FBFE", outline="#E0E9F2", width=4)
+        draw.text((145, 470), "ДОСТУП К BOOKINGOS", font=bold(18), fill="#7890A8")
+        draw.text((145, 535), "Одноразовый код", font=bold(36), fill="#202D42")
+        draw.text((145, 620), "ВСТАВЬТЕ СЮДА КОД ИЗ TELEGRAM", font=bold(20), fill="#6F8094")
+        draw.rounded_rectangle((130, 685, 950, 815), radius=20, fill="#FFFFFF", outline="#3185CE", width=6)
+        draw.text((205, 724), "A B C D E F G H J K L M", font=bold(31), fill="#9AABC0")
+        # Pointer to the code field.
+        draw.line((540, 940, 540, 840), fill="#E08A32", width=12)
+        draw.polygon([(510, 855), (570, 855), (540, 825)], fill="#E08A32")
+        draw.text((230, 950), "← ВВЕДИТЕ КОД В ЭТО ПОЛЕ", font=bold(24), fill="#CE7727")
+        draw.rounded_rectangle((130, 1110, 950, 1210), radius=22, fill="#3185CE")
+        button_text = "Создать и открыть кабинет"
+        box = draw.textbbox((0, 0), button_text, font=bold(30))
+        text_width = box[2] - box[0]
+        draw.text(((1080 - text_width) / 2, 1141), button_text, font=bold(30), fill="#FFFFFF")
+        image.save(image_path, format="PNG", optimize=True)
+        return image_path
+    except Exception:
+        logger.exception("Could not render activation guide image")
+        return None
+
+
 async def issue_owner_code(chat_id: int, telegram_user_id: int, username: str | None,
                           business_name: str, payment_order_id: str, plan_code: str):
     clean_name = " ".join(str(business_name).split()).strip()
@@ -338,6 +392,16 @@ async def issue_owner_code(chat_id: int, telegram_user_id: int, username: str | 
         "payment_order_id": payment_order_id,
         "plan_code": plan_code,
     })
+    try:
+        guide_image = await asyncio.to_thread(render_activation_guide_image)
+        if guide_image:
+            await telegram_call("sendPhoto", {
+                "chat_id": int(chat_id),
+                "photo": PUBLIC_URL + "/static/activation-guide.png",
+                "caption": "Куда вставить код на сайте BookingOS: скопируйте код из следующего сообщения и введите его в выделенное поле.",
+            })
+    except Exception:
+        logger.warning("Could not send activation guide image")
     await telegram_call("sendMessage", {
         "chat_id": int(chat_id),
         "text": (
@@ -378,11 +442,30 @@ async def send_owner_intro(chat_id: int, telegram_user_id: int, username: str | 
     status = await booking_api({"action": "check_business_for_telegram", "telegram_user_id": int(telegram_user_id)})
     if isinstance(status, dict) and status.get("exists"):
         business = status.get("business") or {}
+        expires = business.get("license_expires_at")
+        expiry_text = ""
+        if expires:
+            try:
+                expiry_text = datetime.fromisoformat(str(expires).replace("Z", "+00:00")).astimezone(timezone.utc).strftime("%d.%m.%Y")
+            except Exception:
+                expiry_text = str(expires)
+        state_text = (
+            "Тариф действует до <b>" + html.escape(expiry_text) + "</b>."
+            if expiry_text and business.get("license_status") == "active"
+            else "Срок тарифа закончился. Продлите доступ, чтобы снова принимать записи."
+        )
         await telegram_call("sendMessage", {
             "chat_id": int(chat_id),
-            "text": "У вас уже есть кабинет BookingOS: <b>" + html.escape(str(business.get("name") or "Ваш бизнес")) + "</b>. Откройте сайт, чтобы управлять записями.",
+            "text": (
+                "У вас уже есть кабинет BookingOS: <b>" + html.escape(str(business.get("name") or "Ваш бизнес")) +
+                "</b>.\n" + state_text + "\n\n"
+                "Можно продлить тариф — бизнес и персональная ссылка сохранятся."
+            ),
             "parse_mode": "HTML",
-            "reply_markup": {"inline_keyboard": [[{"text": "🌐 Открыть BookingOS", "url": PUBLIC_URL}]]},
+            "reply_markup": {"inline_keyboard": [
+                [{"text": "🔄 Продлить тариф", "web_app": {"url": OWNER_APP_URL}}],
+                [{"text": "🌐 Открыть BookingOS", "url": PUBLIC_URL}],
+            ]},
         })
         return
     await booking_api({"action": "start_owner_draft", "telegram_user_id": int(telegram_user_id),
@@ -396,7 +479,7 @@ async def send_owner_intro(chat_id: int, telegram_user_id: int, username: str | 
             "• уведомления о новых записях в Telegram;\n"
             "• кабинет с заявками и базой клиентов;\n"
             "• управление услугами, расписанием и настройками.\n\n"
-            f"Сначала посмотрите <a href=\"{PUBLIC_URL}/demo\">демонстрацию BookingOS</a>.\n"
+            f'Сначала посмотрите <a href="{PUBLIC_URL}/demo">демонстрацию BookingOS</a>.\n'
             "Когда будете готовы, продолжите оформление: выберите тариф, оплатите переводом "
             "и отправьте чек боту. После проверки он автоматически выдаст код активации."
         ),
@@ -702,6 +785,27 @@ async def activation_guide():
     return FileResponse(STATIC_DIR / "activation-guide.html", media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
+@app.post("/api/owner/status")
+async def api_owner_status(request: Request):
+    user = require_webapp_user(request)
+    try:
+        current = await booking_api({"action": "check_business_for_telegram", "telegram_user_id": int(user["id"])})
+    except ApiError:
+        raise HTTPException(status_code=503, detail="Не удалось проверить статус кабинета.")
+    if not isinstance(current, dict) or not current.get("exists"):
+        return {"exists": False}
+    business = current.get("business") or {}
+    return {
+        "exists": True,
+        "business": {
+            "name": business.get("name"),
+            "license_status": business.get("license_status"),
+            "license_plan": business.get("license_plan"),
+            "license_expires_at": business.get("license_expires_at"),
+        },
+    }
+
+
 @app.post("/api/owner/order")
 async def api_owner_create_order(request: Request):
     user = require_webapp_user(request)
@@ -710,21 +814,26 @@ async def api_owner_create_order(request: Request):
         raise HTTPException(status_code=503, detail="Реквизиты оплаты пока не настроены.")
     payload = await read_json_payload(request, 8192, "Некорректные данные заказа.")
     plan_code = str(payload.get("plan_code", "") if isinstance(payload, dict) else "")
-    business_name = " ".join(str(payload.get("business_name", "") if isinstance(payload, dict) else "").split()).strip()
-    if plan_code not in OWNER_PLANS or len(business_name) < 2 or len(business_name) > 120:
-        raise HTTPException(status_code=400, detail="Проверьте тариф и название бизнеса.")
+    requested_name = " ".join(str(payload.get("business_name", "") if isinstance(payload, dict) else "").split()).strip()
+    if plan_code not in OWNER_PLANS:
+        raise HTTPException(status_code=400, detail="Выберите один из доступных тарифов.")
     try:
         current = await booking_api({"action": "check_business_for_telegram", "telegram_user_id": int(user["id"])})
-        if isinstance(current, dict) and current.get("exists"):
-            raise HTTPException(status_code=409, detail="Для этого Telegram уже создан кабинет BookingOS.")
+        existing_business = current.get("business") if isinstance(current, dict) and current.get("exists") else None
+        business_name = str(existing_business.get("name") if existing_business else requested_name).strip()
+        if len(business_name) < 2 or len(business_name) > 120:
+            raise HTTPException(status_code=400, detail="Введите название бизнеса (от 2 до 120 символов).")
         order = await booking_api({
-            "action": "create_payment_order", "telegram_user_id": int(user["id"]),
-            "chat_id": int(user["id"]), "telegram_username": user.get("username"),
-            "business_name": business_name, "plan_code": plan_code,
+            "action": "create_payment_order",
+            "telegram_user_id": int(user["id"]),
+            "chat_id": int(user["id"]),
+            "telegram_username": user.get("username"),
+            "business_name": business_name,
+            "plan_code": plan_code,
         })
     except ApiError as error:
         if error.status_code == 409:
-            raise HTTPException(status_code=409, detail="Для этого Telegram уже есть бизнес. Откройте /cabinet в боте.")
+            raise HTTPException(status_code=409, detail="У вас уже есть неоплаченный заказ или другая активная заявка. Завершите её через /cabinet.")
         raise HTTPException(status_code=503, detail="Не удалось создать заказ. Попробуйте ещё раз.")
     amount = OWNER_PLANS[plan_code]["amount"]
     card_display = " ".join(PAYMENT_CARD_DIGITS[i:i+4] for i in range(0, len(PAYMENT_CARD_DIGITS), 4))
@@ -764,10 +873,33 @@ async def api_owner_redeem(request: Request):
         if error.status_code == 409:
             raise HTTPException(status_code=409, detail="Код недействителен, уже использован или истёк. Запросите новый командой /cabinet в Telegram.")
         raise HTTPException(status_code=503, detail="Не удалось создать кабинет. Попробуйте позже или запросите новый код.")
-    if not isinstance(result, dict) or not result.get("auth_email") or not result.get("auth_password"):
-        raise HTTPException(status_code=503, detail="Не удалось завершить создание кабинета. Запросите новый код в Telegram.")
+    if not isinstance(result, dict):
+        raise HTTPException(status_code=503, detail="Не удалось завершить активацию. Запросите новый код в Telegram.")
     telegram_chat_id = result.get("telegram_chat_id")
     business = result.get("business") or {}
+    if result.get("renewal"):
+        try:
+            if telegram_chat_id:
+                booking_link = "https://t.me/" + BOT_USERNAME + "?start=b_" + quote(str(business.get("public_slug") or ""), safe="")
+                await telegram_call("sendMessage", {
+                    "chat_id": int(telegram_chat_id),
+                    "text": (
+                        "✅ <b>Тариф BookingOS продлён!</b>\n\n"
+                        f"Компания: <b>{html.escape(str(business.get('name') or 'Ваш бизнес'))}</b>\n"
+                        f"Доступ до: <b>{html.escape(str(result.get('license_expires_at') or ''))}</b>\n\n"
+                        f"Ваша персональная ссылка осталась прежней: {html.escape(booking_link)}"
+                    ),
+                    "parse_mode": "HTML",
+                })
+        except Exception:
+            logger.warning("Could not send renewal confirmation")
+        return {
+            "renewal": True,
+            "business_name": business.get("name"),
+            "license_expires_at": result.get("license_expires_at"),
+        }
+    if not result.get("auth_email") or not result.get("auth_password"):
+        raise HTTPException(status_code=503, detail="Не удалось завершить создание кабинета. Запросите новый код в Telegram.")
     try:
         if telegram_chat_id:
             booking_link = "https://t.me/" + BOT_USERNAME + "?start=b_" + quote(str(business.get("public_slug") or ""), safe="")
@@ -777,6 +909,7 @@ async def api_owner_redeem(request: Request):
                     "🎉 <b>Личный кабинет BookingOS создан!</b>\n\n"
                     f"Компания: <b>{html.escape(str(business.get('name') or 'Ваш бизнес'))}</b>\n"
                     f"Ссылка для клиентов: {html.escape(booking_link)}\n\n"
+                    f"Доступ до: <b>{html.escape(str(result.get('license_expires_at') or ''))}</b>\n\n"
                     "Добавьте услуги и настройте расписание на сайте."
                 ),
                 "parse_mode": "HTML",
