@@ -171,22 +171,23 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3p
 <header class="brand"><div class="logo">B</div><div>BookingOS<div style="font-size:11px;font-weight:500;color:#7a8a9e;margin-top:2px">Подключение бизнеса</div></div></header>
 <section class="hero"><div class="eyebrow">ВАШ БИЗНЕС · ВАШЕ ВРЕМЯ</div><h1>Начните принимать<br>онлайн-записи</h1><p>Персональная ссылка, уведомления в Telegram, личный кабинет, услуги и расписание — всё для работы с клиентами.</p></section>
 <div id="orderPane"><h2 class="section-title">Как назовём ваш бизнес?</h2><div class="glass name-card"><label class="field-label" for="businessName">НАЗВАНИЕ КОМПАНИИ</label><input id="businessName" class="name-input" maxlength="120" placeholder="Например, Студия красоты"></div>
-<h2 class="section-title">Выберите тариф</h2><p class="section-hint">Срок подписки начнётся после активации кода на сайте.</p>
+<h2 class="section-title">Выберите тариф</h2><p class="section-hint">Выберите подходящий тариф и отправьте заявку. Менеджер свяжется с вами в течение 24 часов.</p>
 <div class="plans">
 <button type="button" class="plan selected" data-plan="month_1" aria-pressed="true"><span class="radio"></span><span class="plan-main"><span class="plan-name">1 месяц</span><div class="plan-price">1 999 ₽</div><div class="plan-note">Доступ ко всем функциям</div></span></button>
 <button type="button" class="plan" data-plan="month_3" aria-pressed="false"><span class="radio"></span><span class="plan-main"><span class="plan-name">3 месяца</span><div class="plan-price">2 690 ₽</div><div class="plan-note">Около 897 ₽ в месяц</div></span><span class="save">Экономия 3 307 ₽</span></button>
 <button type="button" class="plan" data-plan="year_1" aria-pressed="false"><span class="radio"></span><span class="plan-main"><span class="plan-name">1 год</span><div class="plan-price">5 000 ₽</div><div class="plan-note">Около 417 ₽ в месяц</div></span><span class="save">Экономия 18 988 ₽</span></button>
-</div><button type="button" class="primary" id="continueBtn">Перейти к оплате →</button></div>
-<div class="glass payment" id="paymentPane"><div class="eyebrow" style="color:#d5dbe6">ЗАКАЗ СОЗДАН</div><h2 class="section-title" style="margin:8px 0">Оплата переводом на карту СберБанка</h2><div id="planTitle" class="muted"></div><div id="amount" class="amount"></div><p class="muted"><strong>Переведите точную сумму на эту карту СберБанка:</strong></p><div class="card-number"><strong id="cardNumber"></strong><button type="button" class="copy" id="copyCard">Копировать</button></div><div class="muted" id="cardHolder"></div><div class="steps"><b>После перевода:</b><br>1. Сделайте скриншот чека целиком.<br>2. Вернитесь в чат с ботом BookingOS.<br>3. Отправьте изображение чека обычным сообщением.<br><br>После получения изображения мы проверим поступление перевода и отправим одноразовый код активации.<br><br><b>🔒 Почему переводом?</b><br>Оплата проходит напрямую через приложение вашего банка. Вам не нужно вводить данные своей карты на сайте BookingOS или передавать их нам. Никому не сообщайте PIN, CVV и коды из SMS.<br><br><b>⏱ Подтверждение оплаты</b><br>Распознавание изображения не используется. После проверки поступления перевода мы отправим код активации. Доступ к кабинету откроется после ввода кода на сайте.</div><a class="secondary" id="botLink" href="https://t.me/Zapissss9_bot">Открыть бота и отправить чек</a><p class="note">Код активации придёт в тот же чат. Срок тарифа начнётся после ввода кода на сайте.</p></div>
+</div><button type="button" class="primary" id="continueBtn">Подать заявку на создание кабинета →</button></div>
+<div class="glass payment" id="paymentPane"><div class="eyebrow" style="color:#d5dbe6">ЗАЯВКА ПРИНЯТА</div><h2 class="section-title" style="margin:8px 0">Ваша заявка успешно отправлена</h2><div id="planTitle" class="muted"></div><div class="steps"><b>Что дальше?</b><br>Мы рассмотрим вашу заявку в течение 24 часов. Менеджер свяжется с вами в Telegram, согласует детали и сообщит дальнейшие шаги.<br><br>После согласования и подтверждения оплаты вы получите одноразовый код активации. Введите его на сайте BookingOS, чтобы открыть личный кабинет.<br><br>Чеки, фотографии и скриншоты отправлять не нужно.</div><p class="note">Заявка зарегистрирована. Повторно отправлять её не нужно — ожидайте сообщения менеджера.</p></div>
 <div class="error" id="errorBox" role="alert" aria-live="polite"></div><p class="note">Персональные ссылки для записи клиентов остаются отдельными. Демо доступно на сайте BookingOS.</p>
 </main><script>
 (function(){
  const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
  const initData=tg?tg.initData:"";
  if(tg){try{tg.ready();tg.expand();tg.setHeaderColor("#090A0D");tg.setBackgroundColor("#090A0D");if(tg.setBottomBarColor)tg.setBottomBarColor("#090A0D");}catch(e){}}
- let selected="month_1",order=null;const $=id=>document.getElementById(id);
+ let selected="month_1",businessReadOnly=false;const $=id=>document.getElementById(id);
  function showError(m){$("errorBox").textContent=m;$("errorBox").style.display="block";}
  function clearError(){$("errorBox").textContent="";$("errorBox").style.display="none";}
+ function planTitle(code){return ({month_1:"1 месяц",month_3:"3 месяца",year_1:"1 год"})[code]||"выбранный тариф";}
  function dateText(value){if(!value)return "не указан";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleDateString("ru-RU",{day:"2-digit",month:"long",year:"numeric"});}
  document.querySelectorAll(".plan").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.plan;document.querySelectorAll(".plan").forEach(x=>{x.classList.toggle("selected",x===b);x.setAttribute("aria-pressed",x===b?"true":"false");});clearError();}));
  async function loadOwnerStatus(){
@@ -194,36 +195,35 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3p
    try{
      const r=await fetch("/api/owner/status",{method:"POST",headers:{"X-Telegram-Init-Data":initData}});
      if(!r.ok)return;
-     const data=await r.json();if(!data.exists||!data.business)return;
-     const b=data.business;
-     $("businessName").value=b.name||"";
-     $("businessName").readOnly=true;
-     $("businessName").style.opacity=".78";
+     const data=await r.json();
+     if(data.pending_request){
+       $("planTitle").textContent=planTitle(data.pending_request.plan_code)+" · "+(data.pending_request.business_name||"Заявка отправлена");
+       $("orderPane").classList.add("hidden");$("paymentPane").style.display="block";return;
+     }
+     if(!data.exists||!data.business)return;
+     const b=data.business;$("businessName").value=b.name||"";
+     $("businessName").readOnly=true;businessReadOnly=true;$("businessName").style.opacity=".78";
      const headings=document.querySelectorAll("#orderPane .section-title");
      if(headings[0])headings[0].textContent="Продление тарифа";
      const hint=document.querySelector("#orderPane .section-hint");
-     if(hint)hint.textContent="Текущий доступ до "+dateText(b.license_expires_at)+". Оплаченный период добавится к действующему сроку, если он ещё не истёк.";
-     $("continueBtn").textContent="Продлить тариф →";
-   }catch(e){/* Retain first-time purchase if status lookup temporarily fails. */}
+     if(hint)hint.textContent="Текущий доступ до "+dateText(b.license_expires_at)+". Выберите срок продления и отправьте заявку менеджеру.";
+     $("continueBtn").textContent="Подать заявку на продление →";
+   }catch(e){/* Retain first-time application if status lookup temporarily fails. */}
  }
  $("continueBtn").addEventListener("click",async()=>{
    clearError();
    if(!initData){showError("Откройте Mini App через кнопку в Telegram-боте.");return;}
    const business_name=$("businessName").value.trim();
    if(business_name.length<2){showError("Введите название компании.");return;}
-   $("continueBtn").disabled=true;$("continueBtn").textContent="Создаём заказ…";
+   $("continueBtn").disabled=true;$("continueBtn").textContent="Отправляем заявку…";
    try{
      const r=await fetch("/api/owner/order",{method:"POST",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({plan_code:selected,business_name})});
-     const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"Не удалось создать заказ.");
-     order=d;$("planTitle").textContent=d.plan_title+" · "+business_name;
-     $("amount").textContent=Number(d.amount_rub).toLocaleString("ru-RU")+" ₽";
-     $("cardNumber").textContent=d.card_number;$("cardHolder").textContent=d.card_holder?"Получатель: "+d.card_holder:"";
-     $("botLink").href=d.bot_url||"https://t.me/Zapissss9_bot";
+     const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"Не удалось отправить заявку.");
+     $("planTitle").textContent=d.plan_title+" · "+business_name;
      $("orderPane").classList.add("hidden");$("paymentPane").style.display="block";window.scrollTo({top:0,behavior:"smooth"});
-   }catch(e){showError(e.message||"Не удалось создать заказ.");}
-   finally{$("continueBtn").disabled=false;$("continueBtn").textContent=$("businessName").readOnly?"Продлить тариф →":"Перейти к оплате →";}
+   }catch(e){showError(e.message||"Не удалось отправить заявку.");}
+   finally{$("continueBtn").disabled=false;$("continueBtn").textContent=businessReadOnly?"Подать заявку на продление →":"Подать заявку на создание кабинета →";}
  });
- $("copyCard").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(order.card_number);$("copyCard").textContent="Скопировано";}catch(e){$("copyCard").textContent="Скопируйте вручную";}});
  loadOwnerStatus();
 })();
 </script></body></html>
