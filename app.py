@@ -377,7 +377,7 @@ async def issue_owner_code(chat_id: int, telegram_user_id: int, username: str | 
     await telegram_call("sendMessage", {
         "chat_id": int(chat_id),
         "text": (
-            "✅ <b>Изображение получено! Код активации готов.</b>\n\n"
+            "✅ <b>Оплата подтверждена!</b>\n\n"
             f"Компания: <b>{html.escape(clean_name)}</b>\n"
             f"Тариф: <b>{html.escape(OWNER_PLANS.get(plan_code, {}).get('title', plan_code))}</b>\n\n"
             f"Ваш одноразовый код активации:\n<code>{code}</code>\n\n"
@@ -481,7 +481,7 @@ async def process_receipt_message(message: dict, chat_id: int, telegram_user_id:
         await send_plain_message(chat_id, "Не нашёл активный заказ на оплату. Нажмите /cabinet и выберите тариф.")
         return
 
-    # Recover code delivery if the image was accepted previously.
+    # An approved payment can recover code delivery if the previous message failed.
     if order.get("status") == "approved":
         approved = order
     else:
@@ -491,22 +491,27 @@ async def process_receipt_message(message: dict, chat_id: int, telegram_user_id:
         unique_id = photo[-1].get("file_unique_id") if photo else document.get("file_unique_id")
         if document and not str(document.get("mime_type") or "").lower().startswith("image/"):
             file_id = None
-        # Telegram's photo/document metadata is the only image check. No file
-        # download, OCR, amount matching, recipient matching, or receipt hashing.
+        # Do not download or inspect the image: only confirm Telegram sent an image.
         if not file_id or not unique_id:
             await send_plain_message(chat_id, "Отправьте чек как фотографию или изображение.")
             return
         try:
-            approved = await booking_api({
-                "action": "approve_payment_order",
+            await booking_api({
+                "action": "submit_payment_receipt",
                 "telegram_user_id": int(telegram_user_id),
                 "payment_order_id": str(order["id"]),
+                "receipt_file_unique_id": str(unique_id),
             })
         except ApiError as error:
             if error.status_code == 409:
-                await send_plain_message(chat_id, "Заказ уже обработан или срок его действия истёк. Проверьте статус через /cabinet.")
+                await send_plain_message(chat_id, "Этот файл уже прикреплён к другому заказу или срок заказа истёк. Проверьте /cabinet.")
                 return
             raise
+        await send_plain_message(
+            chat_id,
+            "✅ Изображение получено. Распознавание отключено. Мы проверим поступление перевода и после подтверждения отправим одноразовый код активации. Чтобы получить код после проверки, отправьте /cabinet."
+        )
+        return
 
     await booking_api({
         "action": "start_owner_draft",
@@ -744,7 +749,7 @@ async def api_owner_create_order(request: Request):
                      f"<code>{html.escape(card_display)}</code>\n\n"
                      "🔒 <b>Почему переводом?</b> Оплата проходит напрямую через приложение вашего банка. Вам не нужно вводить данные своей карты на сайте BookingOS или передавать их нам. Никому не сообщайте PIN, CVV и коды из SMS.\n\n"
                      "После перевода отправьте изображение чека в этот чат одним сообщением. "
-                     "Как только бот получит изображение, он сразу пришлёт одноразовый код активации. "
+                     "После получения изображения мы проверим поступление перевода и отправим код активации. "
                      "Вы получите код активации и доступ к личному кабинету."),
         })
     except Exception:
