@@ -794,12 +794,12 @@ async def telegram_webhook(request: Request):
         if telegram_user_id and chat.get("type") == "private" and not command.startswith("/"):
             draft = await booking_api({"action": "get_owner_draft", "telegram_user_id": int(telegram_user_id)})
             if isinstance(draft, dict) and draft:
-                await issue_owner_code(int(chat_id), int(telegram_user_id), username, text)
+                await send_plain_message(chat_id, "Продолжите оформление в открывшемся Mini App BookingOS. Название бизнеса указывается там.")
                 return {"ok": True}
         elif telegram_user_id and chat.get("type") == "private" and command.startswith("/") and command not in ("/start", "/help"):
             draft = await booking_api({"action": "get_owner_draft", "telegram_user_id": int(telegram_user_id)})
             if isinstance(draft, dict) and draft:
-                await send_plain_message(chat_id, "Сначала отправьте название компании или /cancel.")
+                await send_plain_message(chat_id, "Продолжите оформление в Mini App BookingOS или отправьте /cancel для отмены.")
                 return {"ok": True}
 
         if command == "/start" and payload.startswith("c_"):
