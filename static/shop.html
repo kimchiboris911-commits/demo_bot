@@ -15,7 +15,7 @@
     .section-head{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:32px 2px 15px}.section-head h2{margin:0;font-size:22px;letter-spacing:-.035em}.section-head p{margin:4px 0 0;color:var(--muted);font-size:12px}
     .catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.product{overflow:hidden;border:1px solid #30333b;border-radius:17px;background:linear-gradient(145deg,#1b1d23,#121418);box-shadow:0 12px 30px #0004}
     .photo{height:220px;background:#23252c;display:grid;place-items:center;color:#858893;font-size:34px;overflow:hidden}.photo img{width:100%;height:100%;object-fit:cover}.product-body{padding:16px}.product h3{margin:0 0 7px;font-size:16px;line-height:1.3}.description{margin:0;min-height:42px;color:#a6a7af;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-    .product-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:15px 0 12px}.price{font-size:22px;font-weight:900;letter-spacing:-.04em}.stock{font-size:11px;color:#a9abb3}.primary{border:1px solid #fff;background:linear-gradient(145deg,#f2f3f5,#c6cad2);color:#101114;border-radius:12px;min-height:45px;padding:10px 15px;font-weight:850;width:100%}.primary:disabled{opacity:.42;cursor:not-allowed}
+    .product-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:15px 0 12px}.price{font-size:22px;font-weight:900;letter-spacing:-.04em}.stock{font-size:11px;color:#a9abb3}.primary{border:1px solid #fff;background:linear-gradient(145deg,#f2f3f5,#c6cad2);color:#101114;border-radius:12px;min-height:45px;padding:10px 15px;font-weight:850;width:100%}.primary:disabled{opacity:.42;cursor:not-allowed}.contact-top{margin-top:16px;border:1px solid #5b606b;background:#242730;color:#fff;border-radius:12px;padding:11px 15px;font-weight:800;min-height:42px}
     .empty,.error{padding:25px;text-align:center;border:1px solid var(--line);border-radius:16px;background:#17191e;color:var(--muted)}.error{color:#ffbfc3;border-color:#61333a;background:#301c20}.foot{text-align:center;margin:26px 0 0;color:#6f717b;font-size:11px}
     .modal{position:fixed;inset:0;z-index:10;background:#000b;display:grid;place-items:end center;padding:18px;overflow:auto}.modal[hidden]{display:none}.dialog{width:min(520px,100%);max-height:calc(100vh - 36px);overflow:auto;border:1px solid #454852;border-radius:22px;background:#181a20;padding:21px;box-shadow:0 22px 70px #000b;margin:auto}.dialog-head{display:flex;justify-content:space-between;align-items:start;gap:14px}.dialog h2{margin:0;font-size:21px;letter-spacing:-.03em}.close{border:1px solid #444751;background:#252830;color:#fff;border-radius:10px;width:36px;height:36px;font-size:20px}
     .field{display:grid;gap:6px;margin:13px 0}.field label{font-size:11px;font-weight:800;color:#c3c4ca}.field input,.field textarea,.field select{width:100%;border:1px solid #3b3e48;background:#101216;color:#fff;border-radius:11px;padding:12px;outline:none}.field textarea{min-height:75px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:#b9c0cf;box-shadow:0 0 0 3px #ffffff12}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary{display:flex;justify-content:space-between;gap:10px;padding:13px;border:1px solid #363943;border-radius:12px;background:#22242b;font-size:13px;margin:12px 0}.form-error{display:none;color:#ffb9c0;background:#351d22;border-radius:10px;padding:10px 12px;font-size:12px;margin:10px 0}.form-error.show{display:block}.confirmation{padding:23px 10px;text-align:center}.check{margin:auto auto 14px;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:#25382e;color:#a2e3b7;font-size:24px}.confirmation h2{margin:0 0 8px}.confirmation p{color:#b4b5bc;font-size:13px}
@@ -27,7 +27,7 @@
 <body>
   <main class="wrap">
     <header class="brand"><div class="logo">B</div><div>BookingOS<div style="font-size:11px;font-weight:500;color:#858892">Магазин продавца</div></div></header>
-    <section class="hero"><div class="eyebrow">КАТАЛОГ ТОВАРОВ</div><h1 id="shopName">Загружаем магазин…</h1><p id="shopWelcome">Товары, наличие и оформление заказа в одном месте.</p></section>
+    <section class="hero"><div class="eyebrow">КАТАЛОГ ТОВАРОВ</div><h1 id="shopName">Загружаем магазин…</h1><p id="shopWelcome">Товары, наличие и оформление заказа в одном месте.</p><button class="contact-top" id="contactSeller" type="button">✉️ Написать продавцу</button></section>
     <div class="section-head"><div><h2>Товары</h2><p id="catalogMeta">Выберите товар, чтобы оформить заказ или бронь.</p></div></div>
     <div id="pageError" class="error" hidden></div>
     <section id="catalog" class="catalog" aria-live="polite"></section>
@@ -69,12 +69,15 @@
       '<form id="orderForm"><div class="field"><label for="customerName">Ваше имя</label><input id="customerName" maxlength="120" autocomplete="name" required placeholder="Как к вам обращаться"></div>'+
       '<div class="field"><label for="customerPhone">Телефон для связи</label><input id="customerPhone" maxlength="40" type="tel" autocomplete="tel" required placeholder="+7 900 000-00-00"></div>'+
       '<div class="form-grid"><div class="field"><label for="quantity">Количество</label><input id="quantity" type="number" min="1" max="'+Math.min(99,Number(item.stock))+'" value="1" required></div><div class="field"><label for="fulfillment">Получение</label><select id="fulfillment"><option value="pickup">Самовывоз</option><option value="delivery">Доставка</option></select></div></div>'+
-      '<div class="form-grid"><div class="field"><label for="pickupDate">Дата получения</label><input id="pickupDate" type="date" min="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label for="pickupTime">Время</label><input id="pickupTime" type="time"></div></div>'+
-      '<div class="field"><label for="customerComment">Комментарий (необязательно)</label><textarea id="customerComment" maxlength="1000" placeholder="Например, удобное время для самовывоза"></textarea></div>'+
+      '<div class="field" id="deliveryAddressField" hidden><label for="deliveryAddress">Адрес доставки</label><textarea id="deliveryAddress" maxlength="500" placeholder="Город, улица, дом, квартира"></textarea></div>'+
+      '<div class="field"><label for="customerComment">Комментарий продавцу (необязательно)</label><textarea id="customerComment" maxlength="1000" placeholder="Ваши пожелания или вопрос по товару"></textarea></div>'+
       '<div class="summary"><span>Итого</span><strong id="orderTotal">'+money(item.price)+'</strong></div><div class="form-error" id="formError"></div><button class="primary" id="submitOrder" type="submit">Отправить заказ продавцу</button></form>';
     $("orderModal").hidden=false;
     const quantity=$("quantity");
     quantity.addEventListener("input",()=>{$("orderTotal").textContent=money(Number(item.price)*Math.max(1,Math.min(Number(item.stock),Number(quantity.value)||1)));});
+    const fulfillment=$("fulfillment");
+    const addressField=$("deliveryAddressField");
+    fulfillment.addEventListener("change",()=>{addressField.hidden=fulfillment.value!=="delivery";});
     $("orderForm").addEventListener("submit",submitOrder);
     $("customerName").focus();
   }
@@ -88,10 +91,16 @@
       customer_name:$("customerName").value.trim(),
       customer_phone:$("customerPhone").value.trim(),
       fulfillment_method:$("fulfillment").value,
-      pickup_date:$("pickupDate").value||null,
-      pickup_time:$("pickupTime").value||null,
-      customer_comment:$("customerComment").value.trim()
+      pickup_date:null,
+      pickup_time:null,
+      customer_comment:[
+        $("fulfillment").value==="delivery" ? "Адрес доставки: "+$("deliveryAddress").value.trim() : "",
+        $("customerComment").value.trim()
+      ].filter(Boolean).join("\n\n")
     };
+    if(body.fulfillment_method==="delivery" && $("deliveryAddress").value.trim().length<5){
+      err.textContent="Укажите адрес доставки.";err.classList.add("show");return;
+    }
     if(!Number.isInteger(body.quantity)||body.quantity<1||body.quantity>Math.min(99,Number(selected.stock))){err.textContent="Проверьте количество товара в наличии.";err.classList.add("show");return;}
     button.disabled=true;button.textContent="Отправляем…";
     try{
@@ -103,7 +112,39 @@
       await loadShop();
     }catch(error){err.textContent=error.message||"Не удалось отправить заказ.";err.classList.add("show");button.disabled=false;button.textContent="Отправить заказ продавцу";}
   }
+
+  function openContact(){
+    selected=null;
+    $("dialogTitle").textContent="Написать продавцу";
+    $("orderContent").innerHTML=
+      '<form id="contactForm"><div class="field"><label for="contactName">Ваше имя</label><input id="contactName" maxlength="120" autocomplete="name" required placeholder="Как к вам обращаться"></div>'+
+      '<div class="field"><label for="contactPhone">Телефон для ответа (необязательно)</label><input id="contactPhone" maxlength="40" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00"></div>'+
+      '<div class="field"><label for="contactMessage">Сообщение</label><textarea id="contactMessage" maxlength="2000" required placeholder="Напишите, что хотите уточнить по товару…"></textarea></div>'+
+      '<div class="form-error" id="contactError"></div><button class="primary" id="sendContact" type="submit">Отправить продавцу</button></form>';
+    $("orderModal").hidden=false;
+    $("contactForm").addEventListener("submit",submitContact);
+    $("contactName").focus();
+  }
+  async function submitContact(event){
+    event.preventDefault();
+    const button=$("sendContact"),err=$("contactError");
+    err.classList.remove("show");err.textContent="";
+    const body={
+      customer_name:$("contactName").value.trim(),
+      customer_phone:$("contactPhone").value.trim(),
+      message:$("contactMessage").value.trim()
+    };
+    button.disabled=true;button.textContent="Отправляем…";
+    try{
+      const response=await fetch("/api/shop/"+encodeURIComponent(slug)+"/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.detail||"Не удалось отправить сообщение.");
+      $("orderContent").innerHTML='<div class="confirmation"><div class="check">✓</div><h2>Сообщение отправлено!</h2><p>Продавец получил ваше сообщение в Telegram и сможет связаться с вами по указанному телефону.</p><button class="primary" id="doneContact">Готово</button></div>';
+      $("doneContact").addEventListener("click",closeOrder);
+    }catch(error){err.textContent=error.message||"Не удалось отправить сообщение.";err.classList.add("show");button.disabled=false;button.textContent="Отправить продавцу";}
+  }
   function closeOrder(){$("orderModal").hidden=true;selected=null;}
+  $("contactSeller").addEventListener("click",openContact);
   $("closeDialog").addEventListener("click",closeOrder);
   $("orderModal").addEventListener("click",event=>{if(event.target===$("orderModal"))closeOrder();});
   document.addEventListener("keydown",event=>{if(event.key==="Escape")closeOrder();});
@@ -114,6 +155,7 @@
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.detail||"Не удалось загрузить магазин.");
       shop=result;render();
+      if(new URLSearchParams(location.search).get("contact")==="1")openContact();
     }catch(error){$("catalog").innerHTML="";showError(error.message||"Магазин временно недоступен.");$("shopName").textContent="Магазин недоступен";}
   }
   loadShop();
