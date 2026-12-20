@@ -1279,12 +1279,12 @@ async def api_contact_seller(public_slug: str, request: Request):
         raise HTTPException(status_code=404, detail="Продавец не найден.")
     body = await read_json_payload(request, 8192, "Некорректное сообщение.")
     customer_name = " ".join(str(body.get("customer_name", "")).split()).strip()
-    customer_phone = " ".join(str(body.get("customer_phone", "")).split()).strip()
+    customer_contact = " ".join(str(body.get("customer_phone", "")).split()).strip()
     message = str(body.get("message", "")).strip()
     if len(customer_name) < 2 or len(customer_name) > 120:
         raise HTTPException(status_code=400, detail="Укажите имя (от 2 до 120 символов).")
-    if customer_phone and (len(customer_phone) < 6 or len(customer_phone) > 40):
-        raise HTTPException(status_code=400, detail="Проверьте номер телефона.")
+    if len(customer_contact) < 4 or len(customer_contact) > 64:
+        raise HTTPException(status_code=400, detail="Укажите телефон или Telegram @username для ответа.")
     if len(message) < 5 or len(message) > 2000:
         raise HTTPException(status_code=400, detail="Сообщение должно содержать от 5 до 2 000 символов.")
 
@@ -1306,7 +1306,7 @@ async def api_contact_seller(public_slug: str, request: Request):
     if not recipients:
         raise HTTPException(status_code=503, detail="Продавец пока не подключил уведомления.")
 
-    sender_phone = f"\nТелефон: {html.escape(customer_phone)}" if customer_phone else ""
+    sender_phone = f"\nКонтакт для ответа: {html.escape(customer_contact)}"
     owner_text = (
         "✉️ <b>Новое сообщение от покупателя</b>\n\n"
         f"Магазин: <b>{html.escape(str(business.get('name') or 'Магазин'))}</b>\n"
