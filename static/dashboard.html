@@ -809,6 +809,25 @@
     .link-row code { color: #e8e8ea; background: #202126; border: 1px solid #36373d; border-radius: 12px; }
     .toast { color: #f2f2f3; background: #25262b; border: 1px solid #44454b; box-shadow: 0 12px 38px rgba(0,0,0,.36); }
     .loading { color: #a3a3aa; }
+
+    .product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .product-card{overflow:hidden;border:1px solid #303139;border-radius:14px;background:#17181c}
+    .product-photo{height:150px;background:#222329;display:grid;place-items:center;overflow:hidden;color:#8f9098;font-size:30px}
+    .product-photo img{width:100%;height:100%;object-fit:cover}
+    .product-card-body{padding:14px}
+    .product-card-body h4{margin:0 0 6px;font-size:14px}
+    .product-card-body p{min-height:34px;margin:0 0 10px;color:#a3a3aa;font-size:11px;line-height:1.5}
+    .product-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:10px 0;font-size:12px}
+    .product-price{font-size:18px;font-weight:800}
+    .product-actions{display:flex;gap:7px;margin-top:12px}
+    .product-actions .btn{flex:1;padding:8px 10px;font-size:11px}
+    .seller-form{display:grid;gap:10px}
+    .seller-form .field{margin:0}
+    .seller-form input[type=file]{padding:9px}
+    .seller-form .check-line{display:flex;align-items:center;gap:8px;color:#b9bac0;font-size:12px}
+    .order-status{min-width:130px}
+    @media(max-width:1050px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:600px){.product-grid{grid-template-columns:1fr}.product-photo{height:190px}}
     .landing-page.auth-page { color: #f4f4f5; background: #0a0a0c; }
     .landing-nav {
       background: rgba(11,12,14,.94);
@@ -952,16 +971,16 @@
         <a href="#landing-how">Как это работает</a>
         <a href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">Telegram</a>
       </nav>
-      <a class="landing-nav-cta" href="#authForm">Подключить бизнес <span>→</span></a>
+      <a class="landing-nav-cta" href="#authForm">Создать кабинет <span>→</span></a>
     </header>
 
     <div class="auth-art">
       <div class="art-copy">
-        <div class="eyebrow"><span class="live-dot"></span> ПЛАТФОРМА ДЛЯ УПРАВЛЕНИЯ ЗАПИСЯМИ</div>
+        <div class="eyebrow"><span class="live-dot"></span> ПЛАТФОРМА ДЛЯ ЗАПИСЕЙ И ЗАКАЗОВ</div>
         <h1>Ваш бизнес.<br><span>Ваше время.</span><br>Всё под контролем.</h1>
-        <p>Принимайте онлайн-записи через Telegram, управляйте расписанием и следите за заявками в одном удобном кабинете.</p>
+        <p>Принимайте записи клиентов или заказы на товары через свою страницу. Управляйте расписанием, каталогом и заявками в одном удобном кабинете.</p>
         <div class="hero-actions">
-          <a class="hero-primary" href="#authForm">Подключить бизнес <span>→</span></a>
+          <a class="hero-primary" href="#authForm">Создать кабинет <span>→</span></a>
           <a class="hero-secondary" href="#landing-features">Изучить возможности <span>↓</span></a>
         </div>
         <div class="art-kpis">
@@ -991,9 +1010,9 @@
       <div class="auth-card">
         <div class="auth-card-top"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><span class="secure-mark">● защищённый доступ</span></div>
         <div class="auth-card-eyebrow">ЛИЧНЫЙ КАБИНЕТ ВЛАДЕЛЬЦА</div>
-        <h2 id="authTitle">Начните управлять записями</h2>
-        <p id="authSubtitle">Выберите тариф в Telegram, оплатите доступ и отправьте чек боту. После проверки получите одноразовый код активации.</p>
-        <div class="notice"><b>Как подключиться</b><span>01</span> Откройте <a href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">Telegram-бота</a> и нажмите /cabinet.<br><span>02</span> Выберите тариф, оплатите переводом и отправьте чек боту.<br><span>03</span> Получите код активации и введите его в поле ниже.</div>
+        <h2 id="authTitle">Начните принимать записи и заказы</h2>
+        <p id="authSubtitle">Выберите в Telegram формат работы — продавец товаров или большой бизнес. Отправьте заявку, согласуйте подключение с менеджером и получите код активации.</p>
+        <div class="notice"><b>Как подключиться</b><span>01</span> Откройте <a href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">Telegram-бота</a> и нажмите /cabinet.<br><span>02</span> Выберите формат — «Продавец товаров» или «Большой бизнес» — и отправьте заявку.<br><span>03</span> После одобрения менеджером получите одноразовый код и введите его ниже.</div>
         <div id="authError" class="error hidden"></div>
         <form id="authForm">
           <div class="field"><label for="authCode">ОДНОРАЗОВЫЙ КОД</label><input id="authCode" type="text" minlength="12" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="Например, 7KDM4QW8P2RX" required style="text-transform:uppercase;letter-spacing:.14em;font-weight:800;text-align:center;font-size:19px"></div>
@@ -1010,22 +1029,22 @@
         <p>Инструменты, которые помогают принимать клиентов и держать процессы под контролем — без лишней рутины.</p>
       </div>
       <div class="landing-feature-grid">
-        <article class="landing-feature-card"><div class="feature-symbol">◷</div><h3>Онлайн-запись</h3><p>Клиенты выбирают услугу, дату и свободное время в Telegram.</p><span class="feature-arrow">↗</span></article>
-        <article class="landing-feature-card"><div class="feature-symbol">▤</div><h3>Заявки в одном месте</h3><p>Новые записи сохраняются в кабинете и доступны для управления.</p><span class="feature-arrow">↗</span></article>
-        <article class="landing-feature-card"><div class="feature-symbol">♙</div><h3>База клиентов</h3><p>Контакты и история обращений собраны в одном рабочем пространстве.</p><span class="feature-arrow">↗</span></article>
-        <article class="landing-feature-card"><div class="feature-symbol">⚙</div><h3>Ваше расписание</h3><p>Настраивайте рабочие дни, доступное время и список услуг.</p><span class="feature-arrow">↗</span></article>
+        <article class="landing-feature-card"><div class="feature-symbol">◷</div><h3>Записи и заказы</h3><p>Клиенты отправляют запись на услугу или заказ товара через вашу страницу.</p><span class="feature-arrow">↗</span></article>
+        <article class="landing-feature-card"><div class="feature-symbol">▤</div><h3>Каталог и заявки</h3><p>Показывайте товары с фотографиями, ценами и остатками или услуги компании.</p><span class="feature-arrow">↗</span></article>
+        <article class="landing-feature-card"><div class="feature-symbol">♙</div><h3>Покупатели и клиенты</h3><p>Контакты и история заказов или записей собраны в одном кабинете.</p><span class="feature-arrow">↗</span></article>
+        <article class="landing-feature-card"><div class="feature-symbol">⚙</div><h3>Управление процессами</h3><p>Подтверждайте заказы, контролируйте наличие и настраивайте расписание.</p><span class="feature-arrow">↗</span></article>
       </div>
     </section>
 
     <section class="landing-how" id="landing-how">
-      <div class="how-copy"><div class="eyebrow">ПРОСТО НАЧАТЬ</div><h2>От первого сообщения<br>до своей системы записей.</h2><p>Подключение проходит через Telegram — не нужно заполнять длинную форму регистрации.</p><a href="#authForm" class="how-cta">Создать кабинет <span>→</span></a></div>
+      <div class="how-copy"><div class="eyebrow">ПРОСТО НАЧАТЬ</div><h2>От первого сообщения<br>до своего кабинета заказов.</h2><p>Подключение проходит через Telegram — выберите подходящий формат и настройте свою страницу.</p><a href="#authForm" class="how-cta">Создать кабинет <span>→</span></a></div>
       <div class="how-steps">
         <div class="how-step"><span>01</span><div><strong>Откройте бота</strong><p>Нажмите /cabinet и посмотрите демонстрацию BookingOS.</p></div></div>
-        <div class="how-step"><span>02</span><div><strong>Выберите тариф и оплатите</strong><p>Сделайте перевод и отправьте скриншот чека боту.</p></div></div>
-        <div class="how-step"><span>03</span><div><strong>Активируйте кабинет</strong><p>Получите одноразовый код и введите его на сайте.</p></div></div>
+        <div class="how-step"><span>02</span><div><strong>Выберите формат и отправьте заявку</strong><p>Укажите, что вы продаёте товары или управляете большим бизнесом.</p></div></div>
+        <div class="how-step"><span>03</span><div><strong>Активируйте кабинет</strong><p>Получите код, добавьте товары или настройте услуги и начните принимать заказы.</p></div></div>
       </div>
     </section>
-    <footer class="landing-footer"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><span>Управление записями для вашего бизнеса</span><a href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">@Zapissss9_bot ↗</a></footer>
+    <footer class="landing-footer"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><span>Платформа для записей и заказов</span><a href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">@Zapissss9_bot ↗</a></footer>
   </section>
 
   <section id="setupView" class="auth-page hidden">
@@ -1039,10 +1058,12 @@
       <div class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
       <nav class="nav">
         <button data-page="overview" class="active"><span class="nav-ico">⌂</span>Обзор</button>
-        <button data-page="bookings"><span class="nav-ico">▣</span>Заявки</button>
+        <button data-page="bookings" data-business-only><span class="nav-ico">▣</span>Заявки</button>
+        <button data-page="orders" data-seller-only class="hidden"><span class="nav-ico">▣</span>Заказы</button>
         <button data-page="clients"><span class="nav-ico">♙</span>Клиенты</button>
-        <button data-page="services"><span class="nav-ico">✳</span>Услуги</button>
-        <button data-page="schedule"><span class="nav-ico">◷</span>Расписание</button>
+        <button data-page="services" data-business-only><span class="nav-ico">✳</span>Услуги</button>
+        <button data-page="products" data-seller-only class="hidden"><span class="nav-ico">▤</span>Товары</button>
+        <button data-page="schedule" data-business-only><span class="nav-ico">◷</span>Расписание</button>
         <button data-page="settings"><span class="nav-ico">⚙</span>Настройки</button>
       </nav>
       <div class="side-bottom"><div class="user-line"><div class="avatar" id="userAvatar">U</div><div class="user-meta"><strong id="userEmail">Аккаунт</strong><span>Владелец кабинета</span></div></div><button id="logoutBtn" class="side-logout">Выйти из аккаунта ↗</button></div>
@@ -1066,7 +1087,7 @@
   const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const $ = (id) => document.getElementById(id);
   let currentSession = null, currentUser = null, currentBusiness = null, currentMembership = null;
-  let memberships = [], businesses = [], bookings = [], services = [], activePage = "overview";
+  let memberships = [], businesses = [], bookings = [], services = [], listings = [], orders = [], activePage = "overview";
   let realtimeChannel = null, entering = false, toastTimer = null;
 
   function esc(value){return String(value == null ? "" : value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -1146,6 +1167,7 @@
   async function switchBusiness(id){
     const business=businesses.find(b=>b.id===id);if(!business)return;
     currentBusiness=business;currentMembership=memberships.find(m=>m.business_id===id);
+    activePage="overview";
     localStorage.setItem("bookingos.businessId",id);
     $("topBusinessName").textContent=business.name;
     await loadData();await subscribeRealtime();renderPage();
@@ -1153,31 +1175,75 @@
   async function loadData(){
     if(!currentBusiness)return;
     const bid=currentBusiness.id;
+    if(currentBusiness.account_type==="seller"){
+      const [listingRes,orderRes]=await Promise.all([
+        supabase.from("listings").select("*").eq("business_id",bid).order("sort_order",{ascending:true}).order("created_at",{ascending:false}),
+        supabase.from("orders").select("*").eq("business_id",bid).order("created_at",{ascending:false}).limit(600)
+      ]);
+      if(listingRes.error)throw listingRes.error;if(orderRes.error)throw orderRes.error;
+      listings=listingRes.data||[];orders=orderRes.data||[];
+      bookings=[];services=[];
+      return;
+    }
     const [bookRes,serviceRes]=await Promise.all([
       supabase.from("bookings").select("*").eq("business_id",bid).order("booking_date",{ascending:true}).order("booking_time",{ascending:true}).limit(600),
       supabase.from("services").select("*").eq("business_id",bid).order("sort_order",{ascending:true}).order("id",{ascending:true})
     ]);
     if(bookRes.error)throw bookRes.error;if(serviceRes.error)throw serviceRes.error;
     bookings=bookRes.data||[];services=serviceRes.data||[];
+    listings=[];orders=[];
   }
   async function subscribeRealtime(){
     closeRealtime();if(!currentBusiness)return;
     const bid=currentBusiness.id;
-    realtimeChannel=supabase.channel("bookings-"+bid)
-      .on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:"business_id=eq."+bid},async()=>{
+    realtimeChannel=supabase.channel((currentBusiness.account_type==="seller"?"seller-":"bookings-")+bid);
+    if(currentBusiness.account_type==="seller"){
+      realtimeChannel
+        .on("postgres_changes",{event:"*",schema:"public",table:"orders",filter:"business_id=eq."+bid},async()=>{
+          try{await loadData();renderPage();}catch(e){showToast("Ошибка обновления заказов");}
+        })
+        .on("postgres_changes",{event:"*",schema:"public",table:"listings",filter:"business_id=eq."+bid},async()=>{
+          try{await loadData();renderPage();}catch(e){showToast("Ошибка обновления товаров");}
+        });
+    }else{
+      realtimeChannel.on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:"business_id=eq."+bid},async()=>{
         try{await loadData();renderPage();}catch(e){showToast("Ошибка обновления заявок");}
-      }).subscribe();
+      });
+    }
+    realtimeChannel.subscribe();
   }
-  const pageTitles={overview:"Обзор",bookings:"Заявки",clients:"Клиенты",services:"Услуги",schedule:"Расписание",settings:"Настройки"};
+  const pageTitles={overview:"Обзор",bookings:"Заявки",orders:"Заказы",clients:"Клиенты",services:"Услуги",products:"Товары",schedule:"Расписание",settings:"Настройки"};
   function goPage(page){activePage=page;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));renderPage();}
   function renderPage(){
     if(!currentBusiness)return;
+    const sellerMode=currentBusiness.account_type==="seller";
+    document.querySelectorAll("[data-seller-only]").forEach(node=>node.classList.toggle("hidden",!sellerMode));
+    document.querySelectorAll("[data-business-only]").forEach(node=>node.classList.toggle("hidden",sellerMode));
+    if(sellerMode&&["bookings","services","schedule"].includes(activePage))activePage="overview";
+    if(!sellerMode&&["orders","products"].includes(activePage))activePage="overview";
+    document.querySelectorAll(".nav button").forEach(button=>button.classList.toggle("active",button.dataset.page===activePage));
     $("topPageName").textContent=pageTitles[activePage]||"Рабочее пространство";
-    const renderers={overview:renderOverview,bookings:renderBookings,clients:renderClients,services:renderServices,schedule:renderSchedule,settings:renderSettings};
-    $("pageContent").innerHTML=renderers[activePage]();
+    const renderers={overview:renderOverview,bookings:renderBookings,orders:renderOrders,clients:renderClients,services:renderServices,products:renderProducts,schedule:renderSchedule,settings:renderSettings};
+    $("pageContent").innerHTML=(renderers[activePage]||renderOverview)();
     bindPageEvents();
   }
   function renderOverview(){
+    if(currentBusiness.account_type==="seller"){
+      const activeListings=listings.filter(item=>item.is_active);
+      const newOrders=orders.filter(order=>order.status==="new");
+      const buyers=new Set(orders.map(order=>String(order.customer_phone||order.customer_name))).size;
+      const recent=orders.slice(0,6);
+      const rows=recent.length?recent.map(order=>'<div class="booking-mini"><div class="time-box">#'+esc(String(order.id).slice(0,6))+'</div><div><strong>'+esc(order.listing_title)+'</strong><small>'+esc(order.customer_name)+' · '+Number(order.quantity)+' шт. · '+esc(fmtDate(String(order.created_at||"").slice(0,10)))+'</small></div><span class="pill '+(order.status==="new"?"pill-blue":order.status==="rejected"||order.status==="cancelled"?"pill-red":"pill-green")+'">'+esc(orderStatusLabel(order.status))+'</span></div>').join(""):'<div class="empty"><b>Заказов пока нет</b>Когда покупатель оформит бронь на странице магазина, заказ появится здесь.</div>';
+      return '<div class="page-head"><div><div class="eyebrow">МАГАЗИН</div><h2>Добро пожаловать!</h2><p>Товары, остатки и заказы покупателей в одном месте.</p></div><button class="btn btn-primary" data-goto="products">Добавить товар</button></div>'+
+        '<div class="grid-stats">'+
+        '<div class="card stat-card"><div class="stat-top"><span>Активные товары</span><span class="stat-icon">▤</span></div><div class="stat-value">'+activeListings.length+'</div><div class="stat-foot">В вашем каталоге</div></div>'+
+        '<div class="card stat-card"><div class="stat-top"><span>Новые заказы</span><span class="stat-icon">▣</span></div><div class="stat-value">'+newOrders.length+'</div><div class="stat-foot">Ожидают подтверждения</div></div>'+
+        '<div class="card stat-card"><div class="stat-top"><span>Всего заказов</span><span class="stat-icon">◷</span></div><div class="stat-value">'+orders.length+'</div><div class="stat-foot">За всё время</div></div>'+
+        '<div class="card stat-card"><div class="stat-top"><span>Покупатели</span><span class="stat-icon">♙</span></div><div class="stat-value">'+buyers+'</div><div class="stat-foot">Уникальные контакты</div></div></div>'+
+        '<div class="layout-two"><div class="card"><div class="card-head"><h3>Последние заказы</h3><button class="text-link" data-goto="orders">Все заказы →</button></div>'+rows+'</div>'+
+        '<div class="card"><div class="card-head"><h3>Публичная страница</h3><span class="pill pill-green">Магазин</span></div><p class="muted small">Покупатели смогут открыть каталог, выбрать товар и отправить заявку на бронь или заказ.</p><div class="link-row"><code>'+esc(location.origin+'/shop/'+currentBusiness.public_slug)+'</code></div><button class="btn btn-light" style="margin-top:12px" data-goto="settings">Настройки магазина</button></div></div>'+
+        (!activeListings.length?'<div class="notice" style="margin-top:17px">Добавьте первый товар: фотографию, цену и количество в наличии. После этого покупатели смогут оформить заказ.</div>':'');
+    }
     const today=todayForTimezone(currentBusiness.timezone||"Europe/Berlin");
     const todayBookings=bookings.filter(b=>b.booking_date===today&&b.status!=="cancelled");
     const upcoming=bookings.filter(b=>b.booking_date>=today&&b.status!=="cancelled").slice(0,6);
@@ -1205,12 +1271,34 @@
       '<div class="card"><div class="card-head"><h3>Список заявок</h3><input class="search" id="bookingSearch" placeholder="Найти клиента или услугу…"></div><div class="table-wrap"><table class="table"><thead><tr><th>Клиент</th><th>Услуга</th><th>Дата и время</th><th>Telegram</th><th>Статус</th></tr></thead><tbody id="bookingsTableBody">'+body+'</tbody></table></div></div>';
   }
   function renderClients(){
+    if(currentBusiness.account_type==="seller"){
+      const map=new Map();
+      orders.forEach(order=>{const key=String(order.customer_phone||order.customer_name);if(!map.has(key))map.set(key,{...order,count:0,last:order.created_at});const item=map.get(key);item.count++;if(String(order.created_at)>String(item.last))item.last=order.created_at;});
+      const rows=[...map.values()].sort((a,b)=>String(b.last).localeCompare(String(a.last)));
+      return '<div class="page-head"><div><div class="eyebrow">КЛИЕНТСКАЯ БАЗА</div><h2>Покупатели</h2><p>Контакты и история заказов в вашем магазине.</p></div><span class="pill pill-blue">'+rows.length+' покупателей</span></div>'+
+        '<div class="card"><div class="card-head"><h3>Все покупатели</h3><input class="search" id="clientSearch" placeholder="Поиск по имени или телефону…"></div><div class="table-wrap"><table class="table"><thead><tr><th>Покупатель</th><th>Телефон</th><th>Заказов</th><th>Последний заказ</th><th>Telegram</th></tr></thead><tbody id="clientsTableBody">'+(rows.length?rows.map(item=>'<tr><td><strong>'+esc(item.customer_name)+'</strong></td><td>'+esc(item.customer_phone)+'</td><td>'+item.count+'</td><td>'+esc(fmtDate(String(item.last).slice(0,10)))+'</td><td>'+esc(item.customer_username?"@"+item.customer_username:"—")+'</td></tr>').join(""):'<tr><td colspan="5"><div class="empty"><b>Покупателей пока нет</b>После первого заказа здесь появятся контактные данные.</div></td></tr>')+'</tbody></table></div></div>';
+    }
     const map=new Map();
     bookings.forEach(b=>{const key=String(b.chat_id||b.customer_phone||b.customer_name);if(!map.has(key))map.set(key,{...b,count:0,last:b.booking_date});const x=map.get(key);x.count++;if(b.booking_date>x.last)x.last=b.booking_date;});
     const rows=[...map.values()].sort((a,b)=>b.last.localeCompare(a.last));
     return '<div class="page-head"><div><div class="eyebrow">КЛИЕНТСКАЯ БАЗА</div><h2>Клиенты</h2><p>Контакты и история записей из вашего Telegram-бота.</p></div><span class="pill pill-blue">'+rows.length+' клиентов</span></div>'+
       '<div class="card"><div class="card-head"><h3>Все клиенты</h3><input class="search" id="clientSearch" placeholder="Поиск по имени или телефону…"></div><div class="table-wrap"><table class="table"><thead><tr><th>Клиент</th><th>Телефон</th><th>Записей</th><th>Последняя запись</th><th>Telegram</th></tr></thead><tbody id="clientsTableBody">'+(rows.length?rows.map(b=>'<tr><td><strong>'+esc(b.customer_name)+'</strong></td><td>'+esc(b.customer_phone||"—")+'</td><td>'+b.count+'</td><td>'+esc(fmtDate(b.last))+'</td><td>'+esc(b.username?"@"+b.username:"—")+'</td></tr>').join(""):'<tr><td colspan="5"><div class="empty"><b>Клиентов пока нет</b>После первой записи здесь появятся контактные данные.</div></td></tr>')+'</tbody></table></div></div>';
   }
+  function orderStatusLabel(status){
+    return ({new:"Новый",confirmed:"Подтверждён",rejected:"Отклонён",completed:"Выдан",cancelled:"Отменён"})[status]||status;
+  }
+  function renderProducts(){
+    const cards=listings.length?listings.map(item=>'<article class="product-card"><div class="product-photo">'+(item.image_url?'<img src="'+esc(item.image_url)+'" alt="'+esc(item.title)+'" loading="lazy">':'▤')+'</div><div class="product-card-body"><h4>'+esc(item.title)+'</h4><p>'+esc(item.description||"Описание не добавлено")+'</p><div class="product-meta"><span class="product-price">'+Number(item.price).toLocaleString("ru-RU")+' ₽</span><span>'+Number(item.stock)+' шт.</span></div><div class="product-meta"><span class="pill '+(item.is_active?"pill-green":"pill-gray")+'">'+(item.is_active?"Опубликован":"Скрыт")+'</span><span class="small muted">Обновлён</span></div><div class="product-actions"><button class="btn btn-light" data-edit-listing="'+esc(item.id)+'">Изменить</button><button class="btn btn-danger" data-delete-listing="'+esc(item.id)+'">Удалить</button></div></div></article>').join(""):'<div class="empty"><b>Товаров пока нет</b>Добавьте первый товар, укажите цену, остаток и фотографию.</div>';
+    return '<div class="page-head"><div><div class="eyebrow">КАТАЛОГ МАГАЗИНА</div><h2>Мои товары</h2><p>Добавляйте товары, обновляйте цены и контролируйте остатки.</p></div><span class="pill pill-blue">'+listings.length+' товаров</span></div>'+
+      '<div class="layout-two"><div class="card"><div class="card-head"><h3>Каталог товаров</h3><span class="small muted">'+listings.filter(x=>x.is_active).length+' опубликовано</span></div><div class="product-grid">'+cards+'</div></div>'+
+      '<div class="card"><div class="card-head"><h3 id="listingFormTitle">Добавить товар</h3></div><form id="listingForm" class="seller-form"><input type="hidden" id="listingId"><div class="field"><label for="listingTitle">Название товара</label><input id="listingTitle" maxlength="120" required placeholder="Например, iPhone 14, 128 ГБ"></div><div class="field"><label for="listingDescription">Описание и характеристики</label><textarea id="listingDescription" maxlength="2000" placeholder="Состояние, цвет, комплектация…"></textarea></div><div class="form-grid"><div class="field"><label for="listingPrice">Цена, ₽</label><input id="listingPrice" type="number" min="0" step="0.01" required placeholder="35000"></div><div class="field"><label for="listingStock">В наличии, шт.</label><input id="listingStock" type="number" min="0" step="1" value="1" required></div></div><div class="field"><label for="listingImage">Фотография товара</label><input id="listingImage" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><small class="muted">JPG, PNG, WebP или AVIF, до 5 МБ.</small></div><label class="check-line"><input id="listingActive" type="checkbox" checked> Показывать товар покупателям</label><div class="row"><button class="btn btn-primary" type="submit" style="flex:1">Сохранить товар</button><button class="btn btn-light hidden" id="cancelListingEdit" type="button">Отмена</button></div></form></div></div>';
+  }
+  function renderOrders(){
+    const rows=orders.map(order=>'<tr><td><strong>'+esc(order.customer_name)+'</strong><small>'+esc(order.customer_phone)+'</small></td><td><strong>'+esc(order.listing_title)+'</strong><small>'+Number(order.quantity)+' шт. × '+Number(order.unit_price).toLocaleString("ru-RU")+' ₽</small></td><td><strong>'+Number(order.total_amount).toLocaleString("ru-RU")+' ₽</strong></td><td>'+esc(order.fulfillment_method==="delivery"?"Доставка":"Самовывоз")+'<small>'+esc(order.pickup_date?fmtDate(order.pickup_date):"Дата не выбрана")+(order.pickup_time?" · "+esc(fmtTime(order.pickup_time)):"")+'</small></td><td>'+esc(fmtDate(String(order.created_at||"").slice(0,10)))+'</td><td><div class="row"><select class="status-select order-status" data-order-status-id="'+esc(order.id)+'">'+["new","confirmed","rejected","completed","cancelled"].map(status=>'<option value="'+status+'" '+(order.status===status?"selected":"")+'>'+orderStatusLabel(status)+'</option>').join("")+'</select><button class="btn btn-quiet" data-order-history="'+esc(order.id)+'">История</button></div></td></tr>').join("");
+    return '<div class="page-head"><div><div class="eyebrow">ОБРАБОТКА ПОКУПАТЕЛЕЙ</div><h2>Заказы</h2><p>Подтверждайте брони, отмечайте выдачу или отменяйте заказ.</p></div><span class="pill pill-blue">'+orders.filter(x=>x.status==="new").length+' новых</span></div>'+
+      '<div class="card"><div class="card-head"><h3>Все заказы</h3><input class="search" id="orderSearch" placeholder="Найти покупателя или товар…"></div><div class="table-wrap"><table class="table" style="min-width:900px"><thead><tr><th>Покупатель</th><th>Товар</th><th>Сумма</th><th>Получение</th><th>Дата заказа</th><th>Статус / история</th></tr></thead><tbody id="ordersTableBody">'+(rows||'<tr><td colspan="6"><div class="empty"><b>Заказов пока нет</b>Ссылка на магазин позволяет покупателям отправить вам заказ.</div></td></tr>')+'</tbody></table></div></div><div id="orderHistoryPanel" class="card hidden" style="margin-top:16px"></div>';
+  }
+
   function renderServices(){
     return '<div class="page-head"><div><div class="eyebrow">КАТАЛОГ</div><h2>Услуги</h2><p>Эти услуги клиенты увидят в Telegram при оформлении записи.</p></div><span class="pill pill-blue">'+services.length+' услуг</span></div>'+
       '<div class="layout-two"><div class="card"><div class="card-head"><h3>Ваши услуги</h3></div><div class="stack">'+(services.length?services.map(s=>'<div class="service-item"><div class="service-icon">✳</div><div class="service-info"><strong>'+esc(s.name)+'</strong><small>'+Number(s.duration_minutes)+' минут · '+(s.is_active?"Включена":"Скрыта")+'</small></div><button class="icon-btn" data-edit-service="'+s.id+'" title="Изменить">✎</button><button class="icon-btn" data-delete-service="'+s.id+'" title="Удалить">×</button></div>').join(""):'<div class="empty"><b>Добавьте первую услугу</b>Например, консультация, стрижка или массаж.</div>')+'</div></div>'+
@@ -1225,6 +1313,14 @@
       '<button class="btn btn-primary" type="submit">Сохранить расписание</button></form></div>';
   }
   function renderSettings(){
+    if(currentBusiness.account_type==="seller"){
+      const storeLink=location.origin+"/shop/"+currentBusiness.public_slug;
+      return '<div class="page-head"><div><div class="eyebrow">ПРОФИЛЬ МАГАЗИНА</div><h2>Настройки</h2><p>Информация о продавце и публичная ссылка на каталог.</p></div></div>'+
+        '<div class="layout-two"><div class="stack"><div class="card"><div class="card-head"><h3>Информация о магазине</h3></div><form id="businessForm"><div class="field"><label for="businessName">Название магазина / профиля</label><input id="businessName" maxlength="120" value="'+esc(currentBusiness.name)+'" required></div><div class="field"><label for="businessWelcome">Описание магазина</label><textarea id="businessWelcome" maxlength="1500">'+esc(currentBusiness.welcome_text||"")+'</textarea></div><button class="btn btn-primary" type="submit">Сохранить изменения</button></form></div>'+
+        '<div class="card"><div class="card-head"><h3>Публичная страница магазина</h3><span class="pill pill-green">Для покупателей</span></div><p class="muted small">Отправьте ссылку покупателям, чтобы они посмотрели товары и оформили бронь или заказ.</p><div class="link-row"><code>'+esc(storeLink)+'</code><button class="btn btn-light" id="copyStoreLink">Копировать</button></div><a class="text-link" style="display:inline-block;margin-top:13px;text-decoration:none" href="'+esc(storeLink)+'" target="_blank" rel="noopener">Открыть магазин ↗</a></div></div>'+
+        '<div class="stack"><div class="card"><div class="card-head"><h3>Уведомления Telegram</h3><span class="pill pill-green">Подключён</span></div><p class="muted small">Новые заказы и контакты покупателей отправляются в Telegram, привязанный к этому кабинету.</p></div>'+
+        '<div class="card"><div class="card-head"><h3>Безопасность</h3><span class="pill pill-green">Защита включена</span></div><div class="small muted">Товары и заказы доступны только участникам вашего магазина. Покупатели видят только опубликованные товары.</div><div style="margin-top:13px" class="small muted">Роль в магазине: <b>'+esc(currentMembership.role)+'</b></div></div></div></div>';
+    }
     const bookingLink="https://t.me/"+BOT_USERNAME+"?start=b_"+currentBusiness.public_slug;
     return '<div class="page-head"><div><div class="eyebrow">ПРОФИЛЬ КОМПАНИИ</div><h2>Настройки</h2><p>Информация о бизнесе, подключение Telegram и ссылка для клиентов.</p></div></div>'+
       '<div class="layout-two"><div class="stack"><div class="card"><div class="card-head"><h3>Информация о бизнесе</h3></div><form id="businessForm"><div class="field"><label for="businessName">Название</label><input id="businessName" maxlength="120" value="'+esc(currentBusiness.name)+'" required></div><div class="field"><label for="businessWelcome">Приветствие в Telegram</label><textarea id="businessWelcome" maxlength="1500">'+esc(currentBusiness.welcome_text||"")+'</textarea></div><button class="btn btn-primary" type="submit">Сохранить изменения</button></form></div>'+
@@ -1239,12 +1335,24 @@
     document.querySelectorAll("[data-status-id]").forEach(s=>s.addEventListener("change",()=>updateBookingStatus(s.dataset.statusId,s.value)));
     const bookingSearch=$("bookingSearch");if(bookingSearch)bookingSearch.addEventListener("input",()=>filterTable("bookingsTableBody",bookingSearch.value));
     const clientSearch=$("clientSearch");if(clientSearch)clientSearch.addEventListener("input",()=>filterTable("clientsTableBody",clientSearch.value));
+    const orderSearch=$("orderSearch");if(orderSearch)orderSearch.addEventListener("input",()=>filterTable("ordersTableBody",orderSearch.value));
+
     const serviceForm=$("serviceForm");if(serviceForm)serviceForm.addEventListener("submit",addService);
+    const listingForm=$("listingForm");if(listingForm)listingForm.addEventListener("submit",saveListing);
+    const cancelListingEdit=$("cancelListingEdit");if(cancelListingEdit)cancelListingEdit.addEventListener("click",resetListingForm);
+    document.querySelectorAll("[data-edit-listing]").forEach(b=>b.addEventListener("click",()=>editListing(b.dataset.editListing)));
+    document.querySelectorAll("[data-delete-listing]").forEach(b=>b.addEventListener("click",()=>deleteListing(b.dataset.deleteListing)));
+    document.querySelectorAll("[data-order-status-id]").forEach(s=>s.addEventListener("change",()=>updateOrderStatus(s.dataset.orderStatusId,s.value)));
+    document.querySelectorAll("[data-order-history]").forEach(b=>b.addEventListener("click",()=>showOrderHistory(b.dataset.orderHistory)));
+
+
     document.querySelectorAll("[data-edit-service]").forEach(b=>b.addEventListener("click",()=>editService(b.dataset.editService)));
     document.querySelectorAll("[data-delete-service]").forEach(b=>b.addEventListener("click",()=>deleteService(b.dataset.deleteService)));
     const scheduleForm=$("scheduleForm");if(scheduleForm)scheduleForm.addEventListener("submit",saveSchedule);
     const businessForm=$("businessForm");if(businessForm)businessForm.addEventListener("submit",saveBusiness);
     const copy=$("copyBookingLink");if(copy)copy.addEventListener("click",()=>copyText("https://t.me/"+BOT_USERNAME+"?start=b_"+currentBusiness.public_slug));
+    const copyStore=$("copyStoreLink");if(copyStore)copyStore.addEventListener("click",()=>copyText(location.origin+"/shop/"+currentBusiness.public_slug));
+
     const gen=$("generateLinkCode");if(gen)gen.addEventListener("click",generateTelegramCode);
     const refresh=$("refreshConnection");if(refresh)refresh.addEventListener("click",refreshTelegramConnection);
   }
@@ -1253,6 +1361,76 @@
     const {error}=await supabase.from("bookings").update({status}).eq("id",id).eq("business_id",currentBusiness.id);
     if(error){showToast("Не удалось изменить статус: "+error.message);return;}
     await loadData();renderPage();showToast("Статус заявки обновлён");
+  }
+  async function uploadListingImage(file){
+    if(!file)return null;
+    const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
+    if(!allowed[file.type])throw new Error("Используйте JPG, PNG, WebP или AVIF.");
+    if(file.size>5*1024*1024)throw new Error("Файл изображения должен быть не больше 5 МБ.");
+    const path=currentBusiness.id+"/"+crypto.randomUUID()+"."+allowed[file.type];
+    const {error}=await supabase.storage.from("bookingos-listing-images").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(error)throw error;
+    const {data}=supabase.storage.from("bookingos-listing-images").getPublicUrl(path);
+    return data.publicUrl;
+  }
+  async function saveListing(event){
+    event.preventDefault();
+    const id=$("listingId").value.trim();
+    const title=$("listingTitle").value.trim();
+    const description=$("listingDescription").value.trim();
+    const price=Number($("listingPrice").value);
+    const stock=Number($("listingStock").value);
+    const file=$("listingImage").files&&$("listingImage").files[0];
+    if(title.length<2||title.length>120||!Number.isFinite(price)||price<0||!Number.isInteger(stock)||stock<0){showToast("Проверьте название, цену и остаток товара");return;}
+    const button=$("listingForm").querySelector('button[type="submit"]');button.disabled=true;button.textContent="Сохраняем…";
+    try{
+      const current=id?listings.find(x=>String(x.id)===id):null;
+      const image_url=file?await uploadListingImage(file):(current?current.image_url:null);
+      const values={business_id:currentBusiness.id,title,description,price,stock,image_url,is_active:$("listingActive").checked,sort_order:current?current.sort_order:listings.length,updated_at:new Date().toISOString()};
+      const result=id?await supabase.from("listings").update(values).eq("id",id).eq("business_id",currentBusiness.id):await supabase.from("listings").insert(values);
+      if(result.error)throw result.error;
+      await loadData();renderPage();showToast(id?"Товар обновлён":"Товар добавлен");
+    }catch(error){showToast("Не удалось сохранить товар: "+(error.message||"ошибка"));}
+    finally{button.disabled=false;button.textContent="Сохранить товар";}
+  }
+  function editListing(id){
+    const item=listings.find(x=>String(x.id)===String(id));if(!item)return;
+    $("listingId").value=item.id;$("listingTitle").value=item.title;$("listingDescription").value=item.description||"";
+    $("listingPrice").value=item.price;$("listingStock").value=item.stock;$("listingActive").checked=!!item.is_active;
+    $("listingImage").value="";$("listingFormTitle").textContent="Изменить товар";
+    $("cancelListingEdit").classList.remove("hidden");$("listingFormTitle").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  function resetListingForm(){
+    const form=$("listingForm");if(form)form.reset();
+    if($("listingId"))$("listingId").value="";
+    if($("listingStock"))$("listingStock").value="1";
+    if($("listingActive"))$("listingActive").checked=true;
+    if($("listingFormTitle"))$("listingFormTitle").textContent="Добавить товар";
+    if($("cancelListingEdit"))$("cancelListingEdit").classList.add("hidden");
+  }
+  async function deleteListing(id){
+    const item=listings.find(x=>String(x.id)===String(id));if(!item||!confirm('Удалить товар "'+item.title+'"?'))return;
+    const {error}=await supabase.from("listings").delete().eq("id",id).eq("business_id",currentBusiness.id);
+    if(error){showToast("Не удалось удалить товар: "+error.message);return;}
+    await loadData();renderPage();showToast("Товар удалён");
+  }
+  async function showOrderHistory(id){
+    const panel=$("orderHistoryPanel");if(!panel)return;
+    panel.classList.remove("hidden");panel.innerHTML='<div class="loading">Загружаем историю заказа…</div>';
+    const {data,error}=await supabase.from("order_status_history").select("from_status,to_status,changed_at").eq("business_id",currentBusiness.id).eq("order_id",id).order("changed_at",{ascending:true});
+    if(error){panel.innerHTML='<div class="error">'+esc(error.message||"Не удалось загрузить историю")+'</div>';return;}
+    const rows=data||[];
+    panel.innerHTML='<div class="card-head"><div><h3>История заказа #'+esc(String(id).slice(0,8))+'</h3><span class="small muted">'+rows.length+' событий</span></div><button class="btn btn-light" id="closeOrderHistory">Закрыть</button></div>'+
+      (rows.length?rows.map(item=>'<div class="booking-mini"><div class="time-box">'+esc(new Date(item.changed_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}))+'</div><div><strong>'+(item.from_status?esc(orderStatusLabel(item.from_status))+' → ':'Создан заказ → ')+esc(orderStatusLabel(item.to_status))+'</strong><small>'+esc(new Date(item.changed_at).toLocaleDateString("ru-RU",{day:"2-digit",month:"long",year:"numeric"}))+'</small></div></div>').join(""):'<div class="empty">История для этого заказа пока не записана.</div>');
+    $("closeOrderHistory").addEventListener("click",()=>panel.classList.add("hidden"));
+    panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  async function updateOrderStatus(id,status){
+    const allowed=["new","confirmed","rejected","completed","cancelled"];
+    if(!allowed.includes(status)){showToast("Недопустимый статус заказа");return;}
+    const {error}=await supabase.from("orders").update({status}).eq("id",id).eq("business_id",currentBusiness.id);
+    if(error){showToast("Не удалось изменить заказ: "+error.message);await loadData();renderPage();return;}
+    await loadData();renderPage();showToast("Статус заказа обновлён");
   }
   async function addService(event){
     event.preventDefault();const name=$("serviceName").value.trim();const duration=Number($("serviceDuration").value);
