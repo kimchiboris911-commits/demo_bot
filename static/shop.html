@@ -140,7 +140,7 @@
       const response=await fetch("/api/shop/"+encodeURIComponent(slug)+"/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.detail||"Не удалось отправить сообщение.");
-      $("orderContent").innerHTML='<div class="confirmation"><div class="check">✓</div><h2>Сообщение отправлено!</h2><p>Продавец получил ваше сообщение в Telegram и сможет связаться с вами по указанному телефону.</p><button class="primary" id="doneContact">Готово</button></div>';
+      $("orderContent").innerHTML='<div class="confirmation"><div class="check">✓</div><h2>Сообщение отправлено!</h2><p>Продавец получил ваше сообщение в Telegram и сможет ответить по указанному телефону или Telegram.</p><button class="primary" id="doneContact">Готово</button></div>';
       $("doneContact").addEventListener("click",closeOrder);
     }catch(error){err.textContent=error.message||"Не удалось отправить сообщение.";err.classList.add("show");button.disabled=false;button.textContent="Отправить продавцу";}
   }
