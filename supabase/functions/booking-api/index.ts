@@ -294,7 +294,7 @@ class ApiConflict extends Error {
 async function handleAction(body: Record<string, any>): Promise<any> {
   const action = String(body.action ?? "");
   const businessId = String(body.business_id ?? "").trim();
-  if (["bootstrap", "get_business", "services", "save_session", "booked_times", "create_booking", "claim_owner", "set_chat_context", "notification_chat_ids"].includes(action)) {
+  if (["bootstrap", "get_business", "services", "save_session", "booked_times", "create_booking", "claim_owner", "set_chat_context", "notification_chat_ids", "create_seller_order"].includes(action)) {
     if (!businessId || businessId.length > 80) throw new Error("invalid_business_id");
   }
 
@@ -574,6 +574,76 @@ async function handleAction(body: Record<string, any>): Promise<any> {
 
     case "get_business_by_slug":
       return await getBusinessBySlug(String(body.public_slug ?? "").trim());
+
+    case "public_shop": {
+      const slug = String(body.public_slug ?? "").trim().toLowerCase();
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
+        throw new Error("invalid_public_slug");
+      }
+      const business = await getBusinessBySlug(slug);
+      if (!business || business.account_type !== "seller") throw new ApiConflict("shop_not_found");
+      const listings = await dbRequest(
+        `listings?business_id=eq.${encoded(String(business.id))}&is_active=eq.true&select=id,title,description,price,stock,image_url,created_at&order=sort_order.asc,created_at.desc`,
+      );
+      return {
+        business: {
+          id: String(business.id),
+          name: String(business.name ?? "Магазин"),
+          public_slug: String(business.public_slug ?? slug),
+          welcome_text: String(business.welcome_text ?? ""),
+        },
+        listings: Array.isArray(listings) ? listings : [],
+      };
+    }
+
+    case "create_seller_order": {
+      const business = await requireActiveBusiness(businessId);
+      if (business.account_type !== "seller") throw new ApiConflict("seller_unavailable");
+      const listingId = String(body.listing_id ?? "");
+      const quantity = Number(body.quantity);
+      const customerName = String(body.customer_name ?? "").trim();
+      const customerPhone = String(body.customer_phone ?? "").trim();
+      const fulfillment = String(body.fulfillment_method ?? "pickup");
+      const pickupDate = body.pickup_date ? String(body.pickup_date) : null;
+      const pickupTime = body.pickup_time ? String(body.pickup_time) : null;
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(listingId) ||
+          !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99 ||
+          customerName.length < 2 || customerName.length > 120 ||
+          customerPhone.length < 6 || customerPhone.length > 40 ||
+          !["pickup", "delivery"].includes(fulfillment) ||
+          (pickupDate !== null && !/^\\d{4}-\\d{2}-\\d{2}$/.test(pickupDate)) ||
+          (pickupTime !== null && !/^([01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$/.test(pickupTime))) {
+        throw new Error("invalid_seller_order");
+      }
+      try {
+        const order = await dbRequest("rpc/create_seller_order", "POST", {
+          p_business_id: businessId,
+          p_listing_id: listingId,
+          p_quantity: quantity,
+          p_customer_name: customerName,
+          p_customer_phone: customerPhone,
+          p_customer_username: String(body.customer_username ?? "").slice(0, 64) || null,
+          p_customer_comment: String(body.customer_comment ?? "").slice(0, 1000),
+          p_fulfillment_method: fulfillment,
+          p_pickup_date: pickupDate,
+          p_pickup_time: pickupTime,
+        });
+        return {
+          order,
+          business: {
+            id: String(business.id),
+            name: String(business.name ?? "Магазин"),
+            owner_chat_id: business.owner_chat_id ?? null,
+          },
+        };
+      } catch (error) {
+        const message = String(error);
+        if (message.includes("insufficient_stock")) throw new ApiConflict("insufficient_stock");
+        if (message.includes("listing_unavailable")) throw new ApiConflict("listing_unavailable");
+        if (message.includes("seller_unavailable")) throw new ApiConflict("seller_unavailable");
+        throw error;
+      }
+    }
 
     case "get_chat_context": {
       const chatId = Number(body.chat_id);
