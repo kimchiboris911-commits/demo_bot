@@ -1007,10 +1007,12 @@ async def handle_managed_bot_update(update: dict):
                 "Клиенты смогут открывать Mini App прямо в Telegram через меню бота."
             ),
             "parse_mode": "HTML",
-            "reply_markup": {
-                "remove_keyboard": True,
-                "inline_keyboard": [[{"text": "🤖 Открыть мой бот", "url": "https://t.me/" + username}]],
-            },
+            "reply_markup": {"remove_keyboard": True},
+        })
+        await telegram_call("sendMessage", {
+            "chat_id": int(owner_id),
+            "text": "✅ Ваш персональный бот готов. Откройте его и нажмите Start, чтобы включить уведомления.",
+            "reply_markup": {"inline_keyboard": [[{"text": "🤖 Открыть мой бот", "url": "https://t.me/" + username}]]},
         })
         logger.info("Managed bot attached: business=%s bot_id=%s", business_id, int(bot_id))
     except Exception:
@@ -1401,6 +1403,7 @@ async def api_public_shop(public_slug: str, request: Request):
 
 @app.post("/api/shop/{public_slug}/orders")
 async def api_create_shop_order(public_slug: str, request: Request):
+    user = await require_webapp_user(request)
     enforce_rate_limit("shop-order-ip", get_client_ip(request), 12, 300, "Слишком много попыток. Попробуйте позже.")
     if len(public_slug) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", public_slug):
         raise HTTPException(status_code=404, detail="Магазин не найден.")
@@ -1448,6 +1451,9 @@ async def api_create_shop_order(public_slug: str, request: Request):
         business = shop.get("business") if isinstance(shop, dict) else None
         if not isinstance(business, dict):
             raise HTTPException(status_code=404, detail="Магазин не найден.")
+        authenticated_business = await resolve_webapp_business(request, user, public_slug)
+        if str(authenticated_business.get("id")) != str(business.get("id")) or authenticated_business.get("account_type") != "seller":
+            raise HTTPException(status_code=403, detail="Откройте Mini App через Telegram-бот продавца.")
         created = await booking_api({
             "action": "create_seller_order",
             "business_id": str(business["id"]),
@@ -1498,6 +1504,18 @@ async def api_create_shop_order(public_slug: str, request: Request):
         + (f"\nКомментарий: {html.escape(comment)}" if comment else "")
         + "\n\nОткройте кабинет BookingOS, чтобы подтвердить или отклонить заказ."
     )
+    owner_bot_notice = False
+    try:
+        bot_notice = await booking_api({
+            "action": "send_business_bot_message",
+            "business_id": business_id,
+            "text": owner_text,
+            "parse_mode": "HTML",
+        })
+        owner_bot_notice = isinstance(bot_notice, dict) and bool(bot_notice.get("sent"))
+    except Exception:
+        logger.warning("Could not notify seller through personal bot")
+
     try:
         recipients = await booking_api({"action": "notification_chat_ids", "business_id": business_id})
         recipients = list(recipients or [])
@@ -1505,13 +1523,31 @@ async def api_create_shop_order(public_slug: str, request: Request):
         logger.warning("Could not load seller order notification recipients")
         recipients = []
     owner_chat_id = (created_business or {}).get("owner_chat_id")
-    if owner_chat_id:
-        recipients.append(int(owner_chat_id))
     for recipient in sorted(set(int(value) for value in recipients if value)):
+        if owner_bot_notice and owner_chat_id and int(recipient) == int(owner_chat_id):
+            continue
         try:
             await telegram_call("sendMessage", {"chat_id": recipient, "text": owner_text, "parse_mode": "HTML"})
         except Exception:
             logger.warning("Could not notify seller about order %s", str(order.get("id"))[:8])
+
+    try:
+        await booking_api({
+            "action": "send_business_bot_message",
+            "business_id": business_id,
+            "chat_id": int(user["id"]),
+            "text": (
+                "✅ <b>Ваш заказ принят!</b>\\n\\n"
+                f"Магазин: <b>{html.escape(str(business.get('name') or ''))}</b>\\n"
+                f"Товар: <b>{html.escape(str(order.get('listing_title') or ''))}</b>\\n"
+                f"Количество: {quantity}\\n"
+                f"Сумма: <b>{html.escape(total)} ₽</b>\\n"
+                f"Заказ №<b>{html.escape(str(order.get('id'))[:8])}</b>"
+            ),
+            "parse_mode": "HTML",
+        })
+    except Exception:
+        logger.info("Customer order receipt will be shown inside the Mini App")
 
     return {
         "ok": True,
@@ -1528,22 +1564,32 @@ async def api_meta(request: Request):
     enforce_rate_limit("meta-ip", get_client_ip(request), 90, 60, "Слишком много запросов. Попробуйте позже.")
     enforce_rate_limit("meta-user", str(user["id"]), 120, 60, "Слишком много запросов. Попробуйте позже.")
     business = await resolve_webapp_business(request, user)
-    _, services = await get_business_and_services(str(business["id"]))
     tz = get_timezone(business.get("timezone"))
-    return {
+    settings = business.get("app_settings") if isinstance(business.get("app_settings"), dict) else {}
+    result = {
         "business": {
             "id": business.get("id"),
             "public_slug": business.get("public_slug"),
+            "account_type": business.get("account_type") or "business",
             "name": business.get("name") or "Наш бизнес",
             "welcome_text": business.get("welcome_text") or "",
+            "app_settings": settings,
             "timezone": business.get("timezone") or "Europe/Berlin",
             "open_days": business.get("open_days") or [0, 1, 2, 3, 4, 5, 6],
             "time_slots": business.get("time_slots") or [],
             "days_ahead": int(business.get("days_ahead") or 14),
             "today": datetime.now(tz).date().isoformat(),
         },
-        "services": services,
     }
+    if business.get("account_type") == "seller":
+        shop = await booking_api({"action": "public_shop", "public_slug": str(business.get("public_slug") or "")})
+        result["listings"] = shop.get("listings", []) if isinstance(shop, dict) else []
+        result["services"] = []
+    else:
+        _, services = await get_business_and_services(str(business["id"]))
+        result["services"] = services
+        result["listings"] = []
+    return result
 
 
 @app.get("/api/availability")
@@ -1656,6 +1702,18 @@ async def api_book(request: Request):
         f"Время: {time_label}\n"
         f"Telegram: {('@' + html.escape(username)) if username else 'без username'}"
     )
+    owner_bot_notice = False
+    try:
+        bot_notice = await booking_api({
+            "action": "send_business_bot_message",
+            "business_id": business_id,
+            "text": owner_text,
+            "parse_mode": "HTML",
+        })
+        owner_bot_notice = isinstance(bot_notice, dict) and bool(bot_notice.get("sent"))
+    except Exception:
+        logger.warning("Could not notify business through personal bot")
+
     try:
         recipients = await booking_api({"action": "notification_chat_ids", "business_id": business_id})
         recipients = list(recipients or [])
@@ -1665,6 +1723,8 @@ async def api_book(request: Request):
     if business.get("owner_chat_id"):
         recipients.append(int(business["owner_chat_id"]))
     for recipient in sorted(set(int(value) for value in recipients if value)):
+        if owner_bot_notice and business.get("owner_chat_id") and int(recipient) == int(business["owner_chat_id"]):
+            continue
         try:
             await telegram_call("sendMessage", {
                 "chat_id": recipient, "text": owner_text, "parse_mode": "HTML",
@@ -1672,12 +1732,42 @@ async def api_book(request: Request):
         except Exception:
             logger.warning("Could not notify business owner; booking_id=%s", booking_id)
 
+    customer_confirmation = (
+        "✅ <b>Вы записаны!</b>\\n\\n"
+        f"Компания: {html.escape(business_name)}\\n"
+        f"Услуга: {html.escape(service_name)}\\n"
+        f"Дата: {date_label}\\n"
+        f"Время: {time_label}\\n"
+        f"Номер заявки: <b>#{html.escape(str(booking_id or '—'))}</b>"
+    )
     try:
-        await telegram_call(
-            "sendMessage",
-            {
-                "chat_id": chat_id,
-                "text": (
+        customer_notice = await booking_api({
+            "action": "send_business_bot_message",
+            "business_id": business_id,
+            "chat_id": chat_id,
+            "text": customer_confirmation,
+            "parse_mode": "HTML",
+        })
+        if not isinstance(customer_notice, dict) or not customer_notice.get("sent"):
+            raise ApiError("customer_personal_bot_not_available", 503)
+    except Exception:
+        try:
+            await telegram_call("sendMessage", {"chat_id": chat_id, "text": customer_confirmation, "parse_mode": "HTML"})
+        except Exception:
+            logger.warning("Booking saved; could not send confirmation to customer")
+
+    logger.info("Booking created: id=%s business=%s date=%s time=%s", booking_id, business_id, booking_date, booking_time)
+    return {
+        "ok": True,
+        "booking_id": booking_id,
+        "business_name": business_name,
+        "service_name": service_name,
+        "booking_date": date_label,
+        "booking_time": time_label,
+    }
+
+
+@app.exception_handler(ApiError)
                     "✅ <b>Вы записаны!</b>\n\n"
                     f"Компания: {html.escape(business_name)}\n"
                     f"Услуга: {html.escape(service_name)}\n"
