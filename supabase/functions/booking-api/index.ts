@@ -613,8 +613,8 @@ async function handleAction(body: Record<string, any>): Promise<any> {
           customerName.length < 2 || customerName.length > 120 ||
           customerPhone.length < 6 || customerPhone.length > 40 ||
           !["pickup", "delivery"].includes(fulfillment) ||
-          (pickupDate !== null && !/^\\d{4}-\\d{2}-\\d{2}$/.test(pickupDate)) ||
-          (pickupTime !== null && !/^([01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$/.test(pickupTime))) {
+          (pickupDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(pickupDate)) ||
+          (pickupTime !== null && !/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(pickupTime))) {
         throw new Error("invalid_seller_order");
       }
       try {
