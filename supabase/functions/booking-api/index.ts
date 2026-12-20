@@ -296,7 +296,7 @@ class ApiConflict extends Error {
 async function handleAction(body: Record<string, any>): Promise<any> {
   const action = String(body.action ?? "");
   const businessId = String(body.business_id ?? "").trim();
-  if (["bootstrap", "get_business", "services", "save_session", "booked_times", "create_booking", "claim_owner", "set_chat_context", "notification_chat_ids", "create_seller_order"].includes(action)) {
+  if (["bootstrap", "get_business", "services", "save_session", "booked_times", "create_booking", "claim_owner", "set_chat_context", "notification_chat_ids", "create_seller_order", "get_business_bot_status", "record_business_bot_chat", "send_business_bot_message"].includes(action)) {
     if (!businessId || businessId.length > 80) throw new Error("invalid_business_id");
   }
 
@@ -596,6 +596,194 @@ async function handleAction(body: Record<string, any>): Promise<any> {
         },
         listings: Array.isArray(listings) ? listings : [],
       };
+    }
+
+    case "get_business_bot_by_slug": {
+      const slug = String(body.public_slug ?? "").trim().toLowerCase();
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
+        throw new Error("invalid_public_slug");
+      }
+      const business = await getBusinessBySlug(slug);
+      if (!business) return null;
+      const rows = await dbRequest(
+        `business_telegram_bots?business_id=eq.${encoded(String(business.id))}&status=eq.active&select=business_id,telegram_bot_id,bot_username,bot_name,owner_telegram_id,owner_chat_id,token_secret_id,webhook_secret_hash,status`,
+      );
+      const bot = Array.isArray(rows) ? rows[0] : null;
+      if (!bot) return null;
+      const tokenRows = await dbRequest("rpc/read_business_bot_secret", "POST", {
+        p_secret_id: bot.token_secret_id,
+      });
+      const token = typeof tokenRows === "string" ? tokenRows : (tokenRows?.[0] ?? tokenRows)?.read_business_bot_secret;
+      if (!token || typeof token !== "string") throw new Error("business_bot_secret_unavailable");
+      return {
+        business_id: String(business.id),
+        public_slug: String(business.public_slug),
+        business_name: String(business.name ?? ""),
+        account_type: String(business.account_type ?? "business"),
+        owner_telegram_id: Number(bot.owner_telegram_id),
+        owner_chat_id: bot.owner_chat_id ? Number(bot.owner_chat_id) : null,
+        telegram_bot_id: Number(bot.telegram_bot_id),
+        bot_username: String(bot.bot_username),
+        bot_name: String(bot.bot_name),
+        webhook_secret_hash: String(bot.webhook_secret_hash),
+        token,
+      };
+    }
+
+    case "get_business_bot_by_id": {
+      const botId = Number(body.telegram_bot_id);
+      if (!Number.isSafeInteger(botId) || botId <= 0) throw new Error("invalid_telegram_bot_id");
+      const rows = await dbRequest(
+        `business_telegram_bots?telegram_bot_id=eq.${botId}&status=eq.active&select=business_id,telegram_bot_id,bot_username,bot_name,owner_telegram_id,owner_chat_id,token_secret_id,webhook_secret_hash,status`,
+      );
+      const bot = Array.isArray(rows) ? rows[0] : null;
+      if (!bot) return null;
+      const business = await getBusiness(String(bot.business_id));
+      if (!isLicenseActive(business)) return null;
+      const tokenRows = await dbRequest("rpc/read_business_bot_secret", "POST", {
+        p_secret_id: bot.token_secret_id,
+      });
+      const token = typeof tokenRows === "string" ? tokenRows : (tokenRows?.[0] ?? tokenRows)?.read_business_bot_secret;
+      if (!token || typeof token !== "string") throw new Error("business_bot_secret_unavailable");
+      return {
+        business_id: String(bot.business_id),
+        public_slug: String(business.public_slug),
+        business_name: String(business.name ?? ""),
+        account_type: String(business.account_type ?? "business"),
+        owner_telegram_id: Number(bot.owner_telegram_id),
+        owner_chat_id: bot.owner_chat_id ? Number(bot.owner_chat_id) : null,
+        telegram_bot_id: Number(bot.telegram_bot_id),
+        bot_username: String(bot.bot_username),
+        bot_name: String(bot.bot_name),
+        webhook_secret_hash: String(bot.webhook_secret_hash),
+        token,
+      };
+    }
+
+    case "store_managed_business_bot": {
+      const ownerTelegramId = Number(body.owner_telegram_id);
+      const botId = Number(body.telegram_bot_id);
+      const botUsername = String(body.bot_username ?? "").trim().replace(/^@/, "");
+      const botName = String(body.bot_name ?? "").trim().slice(0, 64);
+      const botToken = String(body.bot_token ?? "").trim();
+      const webhookHash = String(body.webhook_secret_hash ?? "").trim().toLowerCase();
+      if (!Number.isSafeInteger(ownerTelegramId) || !Number.isSafeInteger(botId) ||
+          botId <= 0 || !/^[A-Za-z0-9_]{5,32}bot$/i.test(botUsername) ||
+          botName.length < 1 || botToken.length < 30 || botToken.length > 256 ||
+          !/^[0-9a-f]{64}$/.test(webhookHash)) {
+        throw new ApiConflict("invalid_managed_bot");
+      }
+      const business = await getOwnerBusinessByTelegram(ownerTelegramId);
+      if (!isLicenseActive(business)) throw new ApiConflict("active_business_required");
+      const businessId = String(business.id);
+      const existingRows = await dbRequest(
+        `business_telegram_bots?business_id=eq.${encoded(businessId)}&select=*`,
+      );
+      const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+      if (existing && Number(existing.telegram_bot_id) !== botId) {
+        throw new ApiConflict("business_bot_already_connected");
+      }
+      let secretId = existing?.token_secret_id ? String(existing.token_secret_id) : "";
+      if (secretId) {
+        await dbRequest("rpc/update_business_bot_secret", "POST", {
+          p_secret_id: secretId,
+          p_secret: botToken,
+        });
+      } else {
+        const createdSecret = await dbRequest("rpc/save_business_bot_secret", "POST", {
+          p_secret: botToken,
+          p_name: `BookingOS bot ${botUsername}`,
+          p_description: `Telegram bot token for business ${businessId}`,
+        });
+        secretId = String(createdSecret);
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(secretId)) {
+          throw new Error("vault_secret_creation_failed");
+        }
+      }
+      const record = {
+        business_id: businessId,
+        telegram_bot_id: botId,
+        bot_username: botUsername,
+        bot_name: botName,
+        owner_telegram_id: ownerTelegramId,
+        token_secret_id: secretId,
+        webhook_secret_hash: webhookHash,
+        status: "active",
+        updated_at: new Date().toISOString(),
+      };
+      if (existing) {
+        await dbRequest(
+          `business_telegram_bots?business_id=eq.${encoded(businessId)}`,
+          "PATCH",
+          record,
+          "return=minimal",
+        );
+      } else {
+        await dbRequest("business_telegram_bots", "POST", record, "return=minimal");
+      }
+      return {
+        business_id: businessId,
+        business_name: String(business.name ?? ""),
+        public_slug: String(business.public_slug ?? ""),
+        account_type: String(business.account_type ?? "business"),
+        telegram_bot_id: botId,
+        bot_username: botUsername,
+        bot_name: botName,
+        owner_telegram_id: ownerTelegramId,
+      };
+    }
+
+    case "get_business_bot_status": {
+      const rows = await dbRequest(
+        `business_telegram_bots?business_id=eq.${encoded(businessId)}&select=business_id,telegram_bot_id,bot_username,bot_name,owner_telegram_id,owner_chat_id,status,created_at,last_started_at&limit=1`,
+      );
+      return Array.isArray(rows) ? rows[0] ?? null : null;
+    }
+
+    case "record_business_bot_chat": {
+      const ownerId = Number(body.owner_telegram_id);
+      const chatId = Number(body.chat_id);
+      if (!Number.isSafeInteger(ownerId) || !Number.isSafeInteger(chatId)) throw new Error("invalid_bot_owner_chat");
+      const rows = await dbRequest(
+        `business_telegram_bots?business_id=eq.${encoded(businessId)}&owner_telegram_id=eq.${ownerId}&status=eq.active&select=business_id`,
+      );
+      if (!Array.isArray(rows) || rows.length !== 1) throw new ApiConflict("business_bot_owner_mismatch");
+      await dbRequest(
+        `business_telegram_bots?business_id=eq.${encoded(businessId)}&owner_telegram_id=eq.${ownerId}`,
+        "PATCH",
+        { owner_chat_id: chatId, last_started_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+        "return=minimal",
+      );
+      return { connected: true };
+    }
+
+    case "send_business_bot_message": {
+      const rows = await dbRequest(
+        `business_telegram_bots?business_id=eq.${encoded(businessId)}&status=eq.active&select=owner_chat_id,token_secret_id&limit=1`,
+      );
+      const bot = Array.isArray(rows) ? rows[0] : null;
+      if (!bot?.owner_chat_id || !bot.token_secret_id) return { sent: false, reason: "owner_has_not_started_bot" };
+      const tokenRows = await dbRequest("rpc/read_business_bot_secret", "POST", {
+        p_secret_id: bot.token_secret_id,
+      });
+      const token = typeof tokenRows === "string" ? tokenRows : (tokenRows?.[0] ?? tokenRows)?.read_business_bot_secret;
+      if (!token || typeof token !== "string") throw new Error("business_bot_secret_unavailable");
+      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: Number(bot.owner_chat_id),
+          text: String(body.text ?? "").slice(0, 4096),
+          parse_mode: body.parse_mode === "HTML" ? "HTML" : undefined,
+          reply_markup: body.reply_markup ?? undefined,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        console.error("Could not send business bot notification", result.description ?? response.status);
+        return { sent: false, reason: "telegram_delivery_failed" };
+      }
+      return { sent: true };
     }
 
     case "create_seller_order": {
