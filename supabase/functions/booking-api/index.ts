@@ -188,7 +188,9 @@ async function redeemOwnerCode(rawCode: string): Promise<any> {
     const business = {
       id: businessId,
       name,
-      welcome_text: "Выберите услугу, дату и удобное время — мы будем рады вас видеть.",
+      welcome_text: String(paymentOrder.account_type ?? "business") === "seller"
+        ? "Посмотрите каталог товаров и отправьте заявку на бронь или заказ. Мы свяжемся с вами для подтверждения."
+        : "Выберите услугу, дату и удобное время — мы будем рады вас видеть.",
       timezone: "Europe/Berlin",
       open_days: [1, 2, 3, 4, 5, 6],
       time_slots: ["10:00", "11:00", "12:00", "14:00", "15:00", "16:00"],
