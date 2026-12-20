@@ -34,3 +34,13 @@ Optional:
 - `RENDER_EXTERNAL_URL` (provided by Render for web services)
 
 Secrets must only be stored in Render environment variables, never committed to Git.
+
+## BookingOS account types
+
+Owner onboarding supports two account types:
+- **Seller** — sellers of goods through marketplaces, flea markets, physical markets, and small shops.
+- **Business** — larger businesses using the existing services, staff, and appointment-booking workflows.
+
+The selected `account_type` is stored on the license application and copied to the business during activation. Renewals retain the existing account type. Existing businesses default to `business` for backward compatibility.
+
+The seller-specific storefront, product catalog, inventory, and order-management workspace are a separate implementation phase. The existing customer booking Mini App remains unchanged.
