@@ -567,7 +567,7 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     if request.url.path.startswith("/api/") or request.url.path == "/telegram/webhook":
         response.headers["Cache-Control"] = "no-store"
-    if request.url.path in {"/", "/dashboard", "/app", "/demo", "/owner", "/activation-guide"}:
+    if request.url.path in {"/", "/dashboard", "/app", "/demo", "/owner", "/activation-guide"} or request.url.path.startswith("/shop/"):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; "
             "script-src 'self' 'unsafe-inline' https://telegram.org https://cdn.jsdelivr.net; "
@@ -631,6 +631,16 @@ async def owner_mini_app():
 @app.get("/activation-guide")
 async def activation_guide():
     return FileResponse(STATIC_DIR / "activation-guide.html", media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/shop/{public_slug}")
+async def seller_storefront(public_slug: str):
+    if len(public_slug) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", public_slug):
+        raise HTTPException(status_code=404, detail="Магазин не найден.")
+    file_path = STATIC_DIR / "shop.html"
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Страница магазина ещё не опубликована.")
+    return FileResponse(file_path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/owner/status")
@@ -1059,6 +1069,145 @@ async def resolve_webapp_business(request: Request, user: dict, requested_slug: 
     if license_status != "active" or (license_expiry and datetime.fromisoformat(str(license_expiry).replace("Z", "+00:00")) <= datetime.now(timezone.utc)):
         raise HTTPException(status_code=403, detail="Доступ бизнеса к онлайн-записи неактивен.")
     return business
+
+
+@app.get("/api/shop/{public_slug}")
+async def api_public_shop(public_slug: str, request: Request):
+    enforce_rate_limit("public-shop-ip", get_client_ip(request), 120, 60, "Слишком много запросов. Попробуйте позже.")
+    if len(public_slug) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", public_slug):
+        raise HTTPException(status_code=404, detail="Магазин не найден.")
+    try:
+        result = await booking_api({"action": "public_shop", "public_slug": public_slug})
+    except ApiError as error:
+        if error.status_code == 409:
+            raise HTTPException(status_code=404, detail="Магазин не найден или временно недоступен.")
+        raise HTTPException(status_code=503, detail="Не удалось загрузить каталог. Попробуйте позже.")
+    if not isinstance(result, dict) or not isinstance(result.get("business"), dict):
+        raise HTTPException(status_code=404, detail="Магазин не найден.")
+    return result
+
+
+@app.post("/api/shop/{public_slug}/orders")
+async def api_create_shop_order(public_slug: str, request: Request):
+    enforce_rate_limit("shop-order-ip", get_client_ip(request), 12, 300, "Слишком много попыток. Попробуйте позже.")
+    if len(public_slug) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", public_slug):
+        raise HTTPException(status_code=404, detail="Магазин не найден.")
+    body = await read_json_payload(request, 16384, "Некорректные данные заказа.")
+    listing_id = str(body.get("listing_id", "")).strip()
+    customer_name = " ".join(str(body.get("customer_name", "")).split()).strip()
+    customer_phone = " ".join(str(body.get("customer_phone", "")).split()).strip()
+    comment = str(body.get("customer_comment", "")).strip()
+    quantity_raw = body.get("quantity", 1)
+    fulfillment = str(body.get("fulfillment_method", "pickup")).strip()
+    pickup_date_raw = str(body.get("pickup_date", "")).strip()
+    pickup_time_raw = str(body.get("pickup_time", "")).strip()
+    try:
+        quantity = int(quantity_raw)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Укажите количество товара.")
+    if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", listing_id, flags=re.IGNORECASE):
+        raise HTTPException(status_code=400, detail="Выберите товар из каталога.")
+    if not 1 <= quantity <= 99:
+        raise HTTPException(status_code=400, detail="Количество должно быть от 1 до 99.")
+    if len(customer_name) < 2 or len(customer_name) > 120:
+        raise HTTPException(status_code=400, detail="Введите имя (от 2 до 120 символов).")
+    if len(customer_phone) < 6 or len(customer_phone) > 40:
+        raise HTTPException(status_code=400, detail="Введите корректный номер телефона.")
+    if len(comment) > 1000:
+        raise HTTPException(status_code=400, detail="Комментарий слишком длинный.")
+    if fulfillment not in {"pickup", "delivery"}:
+        raise HTTPException(status_code=400, detail="Выберите способ получения.")
+    pickup_date = None
+    pickup_time = None
+    if pickup_date_raw:
+        try:
+            pickup_date = date.fromisoformat(pickup_date_raw)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Проверьте дату получения.")
+        if pickup_date < date.today():
+            raise HTTPException(status_code=400, detail="Дата получения не может быть в прошлом.")
+    if pickup_time_raw:
+        try:
+            pickup_time = time.fromisoformat(pickup_time_raw)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Проверьте время получения.")
+    try:
+        shop = await booking_api({"action": "public_shop", "public_slug": public_slug})
+        business = shop.get("business") if isinstance(shop, dict) else None
+        if not isinstance(business, dict):
+            raise HTTPException(status_code=404, detail="Магазин не найден.")
+        created = await booking_api({
+            "action": "create_seller_order",
+            "business_id": str(business["id"]),
+            "listing_id": listing_id,
+            "quantity": quantity,
+            "customer_name": customer_name,
+            "customer_phone": customer_phone,
+            "customer_username": body.get("customer_username"),
+            "customer_comment": comment,
+            "fulfillment_method": fulfillment,
+            "pickup_date": pickup_date.isoformat() if pickup_date else None,
+            "pickup_time": pickup_time.strftime("%H:%M:%S") if pickup_time else None,
+        })
+    except HTTPException:
+        raise
+    except ApiError as error:
+        if error.status_code == 409:
+            messages = {
+                "insufficient_stock": "К сожалению, такого количества товара больше нет в наличии.",
+                "listing_unavailable": "Этот товар больше недоступен. Обновите страницу магазина.",
+                "seller_unavailable": "Магазин временно недоступен.",
+                "shop_not_found": "Магазин не найден.",
+            }
+            raise HTTPException(status_code=409, detail=messages.get(str(error), "Не удалось оформить заказ. Обновите страницу и попробуйте снова."))
+        logger.warning("Could not create seller order")
+        raise HTTPException(status_code=503, detail="Не удалось оформить заказ. Попробуйте позже.")
+
+    order = created.get("order") if isinstance(created, dict) else None
+    created_business = created.get("business") if isinstance(created, dict) else None
+    if not isinstance(order, dict) or not order.get("id"):
+        raise HTTPException(status_code=503, detail="Заказ не удалось сохранить. Попробуйте ещё раз.")
+
+    business_id = str(business["id"])
+    total = str(order.get("total_amount") or "0")
+    date_label = str(order.get("pickup_date") or "не выбрана")
+    time_label = str(order.get("pickup_time") or "")
+    fulfill_label = "Самовывоз" if fulfillment == "pickup" else "Доставка"
+    owner_text = (
+        "🛍 <b>Новый заказ в BookingOS</b>\n\n"
+        f"Номер: <b>#{html.escape(str(order.get('id'))[:8])}</b>\n"
+        f"Покупатель: <b>{html.escape(customer_name)}</b>\n"
+        f"Телефон: {html.escape(customer_phone)}\n"
+        f"Товар: <b>{html.escape(str(order.get('listing_title') or 'Товар'))}</b>\n"
+        f"Количество: {quantity}\n"
+        f"Сумма: <b>{html.escape(total)} ₽</b>\n"
+        f"Получение: {fulfill_label}\n"
+        f"Дата: {date_label}" + (f" · {time_label[:5]}" if time_label else "")
+        + (f"\nКомментарий: {html.escape(comment)}" if comment else "")
+        + "\n\nОткройте кабинет BookingOS, чтобы подтвердить или отклонить заказ."
+    )
+    try:
+        recipients = await booking_api({"action": "notification_chat_ids", "business_id": business_id})
+        recipients = list(recipients or [])
+    except Exception:
+        logger.warning("Could not load seller order notification recipients")
+        recipients = []
+    owner_chat_id = (created_business or {}).get("owner_chat_id")
+    if owner_chat_id:
+        recipients.append(int(owner_chat_id))
+    for recipient in sorted(set(int(value) for value in recipients if value)):
+        try:
+            await telegram_call("sendMessage", {"chat_id": recipient, "text": owner_text, "parse_mode": "HTML"})
+        except Exception:
+            logger.warning("Could not notify seller about order %s", str(order.get("id"))[:8])
+
+    return {
+        "ok": True,
+        "order_id": str(order["id"]),
+        "listing_title": str(order.get("listing_title") or ""),
+        "quantity": quantity,
+        "total_amount": total,
+    }
 
 
 @app.get("/api/meta")
