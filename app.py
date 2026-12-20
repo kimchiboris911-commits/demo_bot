@@ -398,9 +398,8 @@ async def send_owner_welcome(chat_id: int, first_name: str | None = None):
         "chat_id": int(chat_id),
         "text": (
             f"{greeting}\n\n<b>Добро пожаловать в BookingOS!</b>\n"
-            "Это платформа для онлайн-записи клиентов и управления бизнесом. "
-            "Клиенты записываются по персональной ссылке, а владелец получает заявки, "
-            "уведомления и инструменты управления услугами и расписанием.\n\n"
+            "Это платформа для приёма клиентских записей, заявок и заказов. "
+            "Она подходит продавцам товаров и большим компаниям.\n\n"
             "Если вы пришли записаться, откройте ссылку от своего бизнеса. "
             "Чтобы подключить BookingOS для своей компании, нажмите /cabinet."
         ),
@@ -454,7 +453,8 @@ async def send_owner_intro(chat_id: int, telegram_user_id: int, username: str | 
         "chat_id":int(chat_id),
         "text":(
             "🏢 <b>Подключение BookingOS для вашего бизнеса</b>\n\n"
-            "Посмотрите демонстрацию, затем выберите тариф и отправьте заявку на создание кабинета.\n\n"
+            "Выберите формат работы: продавец товаров (Авито, Юла, барахолки, рынок или магазин) "
+            "либо большой бизнес. Затем посмотрите демо, выберите тариф и отправьте заявку.\n\n"
             "✅ Заявка будет рассмотрена в течение 24 часов. Менеджер свяжется с вами в этом чате, "
             "согласует детали и сообщит дальнейшие шаги.\n\n"
             "После одобрения вы получите одноразовый код. Его нужно будет ввести на сайте BookingOS. "
@@ -646,12 +646,14 @@ async def api_owner_status(request: Request):
     if exists:
         business=current.get("business") or {}
         response["business"]={
-            "name":business.get("name"),"license_status":business.get("license_status"),
-            "license_plan":business.get("license_plan"),"license_expires_at":business.get("license_expires_at"),
+            "name":business.get("name"),"account_type":business.get("account_type") or "business",
+            "license_status":business.get("license_status"),"license_plan":business.get("license_plan"),
+            "license_expires_at":business.get("license_expires_at"),
         }
     if isinstance(pending,dict) and pending.get("status")=="pending":
         response["pending_request"]={
             "id":pending.get("id"),"business_name":pending.get("business_name"),
+            "account_type":pending.get("account_type") or "business",
             "plan_code":pending.get("plan_code"),"created_at":pending.get("created_at"),
             "expires_at":pending.get("expires_at"),
         }
@@ -664,7 +666,10 @@ async def api_owner_create_order(request: Request):
     enforce_rate_limit("owner-order-ip",get_client_ip(request),6,300,"Слишком много попыток. Попробуйте позже.")
     payload=await read_json_payload(request,8192,"Некорректные данные заявки.")
     plan_code=str(payload.get("plan_code","") if isinstance(payload,dict) else "")
+    account_type=str(payload.get("account_type","") if isinstance(payload,dict) else "")
     requested_name=" ".join(str(payload.get("business_name","") if isinstance(payload,dict) else "").split()).strip()
+    if account_type not in {"seller","business"}:
+        raise HTTPException(status_code=400,detail="Выберите формат кабинета.")
     if plan_code not in OWNER_PLANS:
         raise HTTPException(status_code=400,detail="Выберите один из доступных тарифов.")
     if not MANAGER_TELEGRAM_ID.isdigit():
@@ -673,13 +678,15 @@ async def api_owner_create_order(request: Request):
     try:
         current=await booking_api({"action":"check_business_for_telegram","telegram_user_id":int(user["id"])})
         existing=current.get("business") if isinstance(current,dict) and current.get("exists") else None
+        account_type=str(existing.get("account_type") or "business") if existing else account_type
         business_name=str(existing.get("name") if existing else requested_name).strip()
         if len(business_name)<2 or len(business_name)>120:
             raise HTTPException(status_code=400,detail="Введите название бизнеса (от 2 до 120 символов).")
         order=await booking_api({
             "action":"create_payment_order","telegram_user_id":int(user["id"]),"chat_id":int(user["id"]),
             "telegram_username":user.get("username"),"telegram_first_name":user.get("first_name"),
-            "telegram_last_name":user.get("last_name"),"business_name":business_name,"plan_code":plan_code,
+            "telegram_last_name":user.get("last_name"),"business_name":business_name,
+            "account_type":account_type,"plan_code":plan_code,
         })
     except ApiError as error:
         if error.status_code==409:
@@ -698,10 +705,12 @@ async def api_owner_create_order(request: Request):
     except Exception:
         request_time=str(request_time)
     request_type="Продление действующего кабинета" if order.get("business_id") else "Новое подключение"
+    account_type_title="Продавец товаров" if account_type=="seller" else "Большой бизнес"
     manager_text=(
         "📨 <b>Новая заявка BookingOS</b>\n\n"
         f"<b>Тип:</b> {html.escape(request_type)}\n"
-        f"<b>Компания:</b> {html.escape(business_name)}\n"
+        f"<b>Формат кабинета:</b> {html.escape(account_type_title)}\n"
+        f"<b>Название:</b> {html.escape(business_name)}\n"
         f"<b>Тариф:</b> {html.escape(plan['title'])}\n"
         f"<b>Стоимость:</b> {plan['amount']:,} ₽\n\n"
         f"<b>Клиент:</b> <a href=\"tg://user?id={int(user['id'])}\">{html.escape(full_name)}</a>\n"
@@ -729,7 +738,9 @@ async def api_owner_create_order(request: Request):
             "chat_id":int(user["id"]),"parse_mode":"HTML",
             "text":(
                 "✅ <b>Ваша заявка на создание кабинета BookingOS успешно принята!</b>\n\n"
-                f"Компания: <b>{html.escape(business_name)}</b>\nТариф: <b>{html.escape(plan['title'])}</b>\n\n"
+                f"Название: <b>{html.escape(business_name)}</b>\n"
+                f"Формат: <b>{html.escape(account_type_title)}</b>\n"
+                f"Тариф: <b>{html.escape(plan['title'])}</b>\n\n"
                 "Менеджер рассмотрит заявку в течение 24 часов и свяжется с вами в этом чате. "
                 "После согласования и подтверждения оплаты вы получите одноразовый код для активации кабинета. "
                 "Чек или скриншот отправлять не нужно."
@@ -737,8 +748,8 @@ async def api_owner_create_order(request: Request):
         })
     except Exception:
         logger.warning("Could not send application confirmation to Telegram user %s",int(user["id"]))
-    return {"request_id":order["id"],"business_name":business_name,"plan_code":plan_code,
-            "plan_title":plan["title"],"status":"pending"}
+    return {"request_id":order["id"],"business_name":business_name,"account_type":account_type,
+            "plan_code":plan_code,"plan_title":plan["title"],"status":"pending"}
 
 
 @app.post("/api/owner/redeem")
