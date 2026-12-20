@@ -153,6 +153,26 @@ async def telegram_call(method: str, payload: dict) -> dict:
     return result.get("result", {})
 
 
+async def telegram_call_with_token(token: str, method: str, payload: dict) -> dict:
+    token = str(token or "").strip()
+    if not token or len(token) > 256:
+        raise ApiError("Telegram bot token is unavailable", 503)
+    if HTTP is None:
+        raise ApiError("HTTP client is not ready", 503)
+    response = await HTTP.post(
+        f"https://api.telegram.org/bot{token}/{method}",
+        json=payload,
+    )
+    try:
+        result = response.json()
+    except ValueError:
+        raise ApiError(f"Telegram returned an invalid response: {method}", 502)
+    if response.is_error or not result.get("ok"):
+        logger.warning("Managed Telegram bot API %s failed: %s", method, result.get("description", "unknown error"))
+        raise ApiError(f"Telegram API error: {method}", 502)
+    return result.get("result", {})
+
+
 async def booking_api(payload: dict):
     if not BOOKING_API_URL or not BOOKING_API_KEY:
         raise ApiError("Booking API configuration is missing", 503)
@@ -178,8 +198,9 @@ async def booking_api(payload: dict):
     return result.get("data")
 
 
-def validate_init_data(raw: str) -> dict:
-    if not raw or not BOT_TOKEN or len(raw) > 8192:
+def validate_init_data(raw: str, bot_token: str | None = None) -> dict:
+    bot_token = str(bot_token or BOT_TOKEN).strip()
+    if not raw or not bot_token or len(raw) > 8192:
         raise HTTPException(status_code=401, detail="Откройте запись через Telegram-бота.")
     try:
         pairs = parse_qsl(raw, keep_blank_values=True, strict_parsing=True, max_num_fields=16)
@@ -194,7 +215,7 @@ def validate_init_data(raw: str) -> dict:
     if not received_hash or not re.fullmatch(r"[0-9a-f]{64}", received_hash, flags=re.IGNORECASE):
         raise HTTPException(status_code=401, detail="Не удалось проверить запуск Telegram.")
     check_string = "\n".join(f"{key}={values[key]}" for key in sorted(values))
-    secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode("utf-8"), hashlib.sha256).digest()
+    secret_key = hmac.new(b"WebAppData", bot_token.encode("utf-8"), hashlib.sha256).digest()
     calculated_hash = hmac.new(secret_key, check_string.encode("utf-8"), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(calculated_hash, received_hash.lower()):
         raise HTTPException(status_code=401, detail="Проверка Telegram не пройдена.")
@@ -520,12 +541,19 @@ async def lifespan(app: FastAPI):
     if BOT_TOKEN and WEBHOOK_SECRET:
         webhook_payload = {
             "url": PUBLIC_URL + "/telegram/webhook",
-            "allowed_updates": ["message", "callback_query"],
+            "allowed_updates": ["message", "callback_query", "managed_bot"],
             "drop_pending_updates": False,
             "secret_token": WEBHOOK_SECRET,
             "max_connections": 10,
         }
         try:
+            try:
+                await telegram_call("setMySettings", {"can_manage_bots": True})
+                manager_info = await telegram_call("getMe", {})
+                if not manager_info.get("can_manage_bots"):
+                    logger.warning("Telegram bot-management mode is not active; enable it in @BotFather if creation requests fail")
+            except Exception:
+                logger.warning("Telegram Bot Management Mode could not be enabled through Bot API; @BotFather may require a manual toggle")
             await telegram_call("setWebhook", webhook_payload)
             await telegram_call(
                 "setChatMenuButton",
@@ -645,7 +673,7 @@ async def seller_storefront(public_slug: str):
 
 @app.post("/api/owner/status")
 async def api_owner_status(request: Request):
-    user=require_webapp_user(request)
+    user=await require_webapp_user(request)
     try:
         current=await booking_api({"action":"check_business_for_telegram","telegram_user_id":int(user["id"])})
         pending=await booking_api({"action":"get_pending_payment_order","telegram_user_id":int(user["id"])})
@@ -672,7 +700,7 @@ async def api_owner_status(request: Request):
 
 @app.post("/api/owner/order")
 async def api_owner_create_order(request: Request):
-    user=require_webapp_user(request)
+    user=await require_webapp_user(request)
     enforce_rate_limit("owner-order-ip",get_client_ip(request),6,300,"Слишком много попыток. Попробуйте позже.")
     payload=await read_json_payload(request,8192,"Некорректные данные заявки.")
     plan_code=str(payload.get("plan_code","") if isinstance(payload,dict) else "")
@@ -831,6 +859,253 @@ async def api_owner_redeem(request: Request):
     }
 
 
+def managed_bot_keyboard(business_name: str, business_id: str) -> dict:
+    clean = re.sub(r"[^a-zA-Z0-9_]+", "_", str(business_name).strip()).strip("_").lower()
+    suffix = re.sub(r"[^0-9a-f]", "", str(business_id).lower())[-6:] or secrets.token_hex(3)
+    suggested_username = ("bookings_" + clean[:12] + "_" + suffix + "bot")[:32]
+    if len(suggested_username) < 5 or not suggested_username[-3:].lower() == "bot":
+        suggested_username = "bookings_" + suffix + "bot"
+    suggested_name = (str(business_name).strip()[:42] + " · BookingOS")[:64]
+    return {
+        "keyboard": [[{
+            "text": "➕ Создать мой Telegram-бот",
+            "request_managed_bot": {
+                "request_id": secrets.randbelow(2_000_000_000) + 1,
+                "suggested_name": suggested_name,
+                "suggested_username": suggested_username,
+            },
+        }]],
+        "resize_keyboard": True,
+        "one_time_keyboard": True,
+        "is_persistent": False,
+    }
+
+
+async def request_managed_business_bot(chat_id: int, owner_telegram_id: int, business: dict):
+    if not BOT_TOKEN:
+        await send_plain_message(chat_id, "Создание персонального бота сейчас недоступно.")
+        return
+    if not business or int(business.get("license_telegram_user_id") or business.get("owner_chat_id") or 0) != int(owner_telegram_id):
+        await send_plain_message(chat_id, "Этот кабинет не привязан к вашему Telegram-аккаунту.")
+        return
+    existing = await booking_api({"action": "get_business_bot_status", "business_id": str(business["id"])})
+    if isinstance(existing, dict) and existing.get("bot_username") and existing.get("status") == "active":
+        link = "https://t.me/" + str(existing["bot_username"])
+        await telegram_call("sendMessage", {
+            "chat_id": int(chat_id),
+            "text": (
+                "✅ <b>Ваш Telegram-бот уже подключён</b>\n\n"
+                f"Бот: <b>@{html.escape(str(existing['bot_username']))}</b>\n"
+                "Откройте его и нажмите Start, чтобы проверить Mini App и получать уведомления."
+            ),
+            "parse_mode": "HTML",
+            "reply_markup": {"inline_keyboard": [[{"text": "🤖 Открыть мой бот", "url": link}]]},
+        })
+        return
+    try:
+        manager_info = await telegram_call("getMe", {})
+        if not manager_info.get("can_manage_bots"):
+            await send_plain_message(
+                chat_id,
+                "Чтобы выдать персонального бота, BookingOS нужно включить управление ботами в Telegram. "
+                "Администратор должен активировать Bot Management Mode в @BotFather для @"
+                + BOT_USERNAME + ". После этого повторите /mybot."
+            )
+            return
+        await telegram_call("sendMessage", {
+            "chat_id": int(chat_id),
+            "text": (
+                "🤖 <b>Создаём ваш персональный Telegram-бот</b>\n\n"
+                "Нажмите кнопку под сообщением. Telegram предложит имя и username нового бота. "
+                "Вы сможете изменить их перед созданием.\n\n"
+                "После подтверждения BookingOS автоматически подключит бота к вашему Mini App."
+            ),
+            "parse_mode": "HTML",
+            "reply_markup": managed_bot_keyboard(str(business.get("name") or "Мой магазин"), str(business["id"])),
+        })
+    except Exception:
+        logger.exception("Could not send managed bot creation keyboard")
+        await send_plain_message(
+            chat_id,
+            "Не удалось открыть создание бота. Проверьте Bot Management Mode у @"
+            + BOT_USERNAME + " в @BotFather и повторите /mybot."
+        )
+
+
+async def handle_managed_bot_update(update: dict):
+    data = update.get("managed_bot") or {}
+    bot = data.get("bot") or {}
+    owner = data.get("user") or {}
+    bot_id = bot.get("id")
+    owner_id = owner.get("id")
+    username = str(bot.get("username") or "").strip().lstrip("@")
+    name = str(bot.get("first_name") or bot.get("name") or "Мой бот").strip()[:64]
+    if not bot_id or not owner_id or not username:
+        logger.warning("Managed bot update did not contain complete bot and owner details")
+        return
+    try:
+        business_status = await booking_api({
+            "action": "check_business_for_telegram",
+            "telegram_user_id": int(owner_id),
+        })
+        business = business_status.get("business") if isinstance(business_status, dict) else None
+        if not isinstance(business, dict) or not business_status.get("exists"):
+            await telegram_call("sendMessage", {
+                "chat_id": int(owner_id),
+                "text": "Сначала создайте и активируйте кабинет BookingOS, затем подключите к нему персонального бота.",
+            })
+            return
+        token = await telegram_call("getManagedBotToken", {"user_id": int(bot_id)})
+        if not isinstance(token, str) or len(token) < 30:
+            raise ApiError("Telegram did not return a valid managed bot token")
+        route_secret = secrets.token_urlsafe(32)
+        secret_hash = hashlib.sha256(route_secret.encode("utf-8")).hexdigest()
+        saved = await booking_api({
+            "action": "store_managed_business_bot",
+            "owner_telegram_id": int(owner_id),
+            "telegram_bot_id": int(bot_id),
+            "bot_username": username,
+            "bot_name": name,
+            "bot_token": token,
+            "webhook_secret_hash": secret_hash,
+        })
+        if not isinstance(saved, dict) or not saved.get("business_id"):
+            raise ApiError("Managed bot could not be attached to a business")
+        business_id = str(saved["business_id"])
+        public_slug = str(saved.get("public_slug") or business.get("public_slug") or "")
+        mini_app_url = PUBLIC_URL + "/app?business=" + quote(public_slug, safe="")
+        await telegram_call_with_token(token, "setWebhook", {
+            "url": PUBLIC_URL + "/telegram/managed/" + str(int(bot_id)),
+            "allowed_updates": ["message", "callback_query"],
+            "drop_pending_updates": False,
+            "secret_token": route_secret,
+            "max_connections": 10,
+        })
+        menu_text = "Купить / записаться" if business.get("account_type") == "seller" else "Записаться"
+        await telegram_call_with_token(token, "setChatMenuButton", {
+            "menu_button": {
+                "type": "web_app",
+                "text": menu_text,
+                "web_app": {"url": mini_app_url},
+            }
+        })
+        await telegram_call_with_token(token, "setMyCommands", {
+            "commands": [
+                {"command": "start", "description": "Открыть Mini App"},
+                {"command": "help", "description": "Помощь"},
+            ]
+        })
+        await telegram_call_with_token(token, "setMyDescription", {
+            "description": (str(business.get("name") or "Мой бизнес") + " · запись, товары и заказы через BookingOS")[:512],
+        })
+        await telegram_call("sendMessage", {
+            "chat_id": int(owner_id),
+            "text": (
+                "🎉 <b>Ваш персональный Telegram-бот подключён!</b>\n\n"
+                f"Бот: <b>@{html.escape(username)}</b>\n"
+                "Теперь откройте его и нажмите Start. Это включит уведомления о новых заявках и заказах.\n\n"
+                "Клиенты смогут открывать Mini App прямо в Telegram через меню бота."
+            ),
+            "parse_mode": "HTML",
+            "reply_markup": {
+                "remove_keyboard": True,
+                "inline_keyboard": [[{"text": "🤖 Открыть мой бот", "url": "https://t.me/" + username}]],
+            },
+        })
+        logger.info("Managed bot attached: business=%s bot_id=%s", business_id, int(bot_id))
+    except Exception:
+        logger.exception("Managed bot setup failed for bot_id=%s owner=%s", bot_id, owner_id)
+        try:
+            await telegram_call("sendMessage", {
+                "chat_id": int(owner_id),
+                "text": (
+                    "Не удалось автоматически подключить нового бота. "
+                    "Проверьте, что BookingOS имеет право управлять ботами, и повторите /mybot."
+                ),
+            })
+        except Exception:
+            pass
+
+
+async def managed_bot_webhook(telegram_bot_id: int, request: Request):
+    bot = await booking_api({"action": "get_business_bot_by_id", "telegram_bot_id": int(telegram_bot_id)})
+    if not isinstance(bot, dict) or int(bot.get("telegram_bot_id") or 0) != int(telegram_bot_id):
+        raise HTTPException(status_code=404, detail="Bot not found")
+    supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    supplied_hash = hashlib.sha256(supplied.encode("utf-8")).hexdigest() if supplied else ""
+    if not supplied_hash or not hmac.compare_digest(supplied_hash, str(bot.get("webhook_secret_hash") or "")):
+        raise HTTPException(status_code=403, detail="Forbidden")
+    update = await read_json_payload(request, 262144, "Invalid JSON")
+    token = str(bot.get("token") or "")
+    message = update.get("message") or {}
+    if message:
+        chat = message.get("chat") or {}
+        chat_id = chat.get("id")
+        sender = message.get("from") or {}
+        sender_id = int(sender.get("id") or 0)
+        first_name = str(sender.get("first_name") or "").strip()
+        text = str(message.get("text") or "").strip()
+        if not chat_id or chat.get("type") != "private":
+            return {"ok": True}
+        if sender_id == int(bot.get("owner_telegram_id") or 0):
+            try:
+                await booking_api({
+                    "action": "record_business_bot_chat",
+                    "business_id": str(bot["business_id"]),
+                    "owner_telegram_id": sender_id,
+                    "chat_id": int(chat_id),
+                })
+            except Exception:
+                logger.warning("Could not register owner chat for managed bot %s", telegram_bot_id)
+        command = text.split(maxsplit=1)[0].split("@", 1)[0].lower() if text else ""
+        if command in ("/start", "/help"):
+            is_seller = bot.get("account_type") == "seller"
+            title = str(bot.get("business_name") or "Наш бизнес")
+            welcome = (
+                "Посмотрите каталог товаров, выберите позицию и отправьте заказ."
+                if is_seller else "Выберите услугу, дату и удобное время для записи."
+            )
+            greeting = f"Здравствуйте, {html.escape(first_name)}!\n\n" if first_name else "Здравствуйте!\n\n"
+            button_label = "🛍 Открыть каталог" if is_seller else "📅 Записаться онлайн"
+            style = "primary"
+            try:
+                settings = await get_business_by_id(str(bot["business_id"]))
+                app_settings = settings.get("app_settings") if isinstance(settings, dict) else {}
+                if isinstance(app_settings, dict):
+                    welcome = str(app_settings.get("welcome_text") or welcome)
+                    button_label = str(app_settings.get("button_text") or button_label)[:48]
+                    style = app_settings.get("telegram_button_style") if app_settings.get("telegram_button_style") in ("primary", "success", "danger") else "primary"
+            except Exception:
+                pass
+            await telegram_call_with_token(token, "sendMessage", {
+                "chat_id": int(chat_id),
+                "text": f"<b>{html.escape(title)}</b>\n\n{greeting}{html.escape(welcome)}",
+                "parse_mode": "HTML",
+                "reply_markup": {"inline_keyboard": [[{
+                    "text": button_label,
+                    "style": style,
+                    "web_app": {"url": PUBLIC_URL + "/app?business=" + quote(str(bot.get("public_slug") or ""), safe="")},
+                }]]},
+            })
+        else:
+            await telegram_call_with_token(token, "sendMessage", {
+                "chat_id": int(chat_id),
+                "text": "Откройте Mini App через кнопку «Купить / записаться» рядом с полем сообщения.",
+            })
+    callback = update.get("callback_query") or {}
+    if callback:
+        try:
+            await telegram_call_with_token(token, "answerCallbackQuery", {"callback_query_id": callback.get("id")})
+        except Exception:
+            pass
+    return {"ok": True}
+
+
+@app.post("/telegram/managed/{telegram_bot_id}")
+async def managed_telegram_webhook(telegram_bot_id: int, request: Request):
+    return await managed_bot_webhook(telegram_bot_id, request)
+
+
 @app.post("/telegram/webhook")
 async def telegram_webhook(request: Request):
     if not WEBHOOK_SECRET:
@@ -839,6 +1114,9 @@ async def telegram_webhook(request: Request):
     if not hmac.compare_digest(supplied, WEBHOOK_SECRET):
         raise HTTPException(status_code=403, detail="Forbidden")
     update = await read_json_payload(request, 262144, "Invalid JSON")
+    if update.get("managed_bot"):
+        await handle_managed_bot_update(update)
+        return {"ok": True}
 
     message = update.get("message") or {}
     if message:
@@ -864,6 +1142,18 @@ async def telegram_webhook(request: Request):
         parts = text.split(maxsplit=1)
         command = parts[0].split("@", 1)[0].lower()
         payload = parts[1].strip() if len(parts) > 1 else ""
+
+        if command in ("/mybot", "/bot"):
+            if chat.get("type") != "private" or not telegram_user_id:
+                await send_plain_message(chat_id, "Команда /mybot работает только в личном чате с ботом.")
+                return {"ok": True}
+            status = await booking_api({"action": "check_business_for_telegram", "telegram_user_id": int(telegram_user_id)})
+            business = status.get("business") if isinstance(status, dict) and status.get("exists") else None
+            if not isinstance(business, dict):
+                await send_plain_message(chat_id, "Сначала создайте и активируйте кабинет BookingOS командой /cabinet.")
+            else:
+                await request_managed_business_bot(int(chat_id), int(telegram_user_id), business)
+            return {"ok": True}
 
         if command == "/cabinet":
             if chat.get("type") != "private" or not telegram_user_id:
@@ -917,6 +1207,17 @@ async def telegram_webhook(request: Request):
             if isinstance(draft, dict) and draft:
                 await send_plain_message(chat_id, "Продолжите оформление в Mini App BookingOS или отправьте /cancel для отмены.")
                 return {"ok": True}
+
+        if command == "/start" and payload.startswith("bot_"):
+            if chat.get("type") != "private" or not telegram_user_id:
+                await send_plain_message(chat_id, "Откройте ссылку подключения в личном чате с BookingOS.")
+                return {"ok": True}
+            business = await get_business_by_slug(payload[4:])
+            if not business:
+                await send_plain_message(chat_id, "Не удалось найти кабинет. Проверьте ссылку из BookingOS.")
+                return {"ok": True}
+            await request_managed_business_bot(int(chat_id), int(telegram_user_id), business)
+            return {"ok": True}
 
         if command == "/start" and payload.startswith("c_"):
             if chat.get("type") != "private" or not telegram_user_id:
@@ -1039,9 +1340,20 @@ async def telegram_webhook(request: Request):
     return {"ok": True}
 
 
-def require_webapp_user(request: Request) -> dict:
+async def require_webapp_user(request: Request) -> dict:
     raw = request.headers.get("X-Telegram-Init-Data", "")
-    return validate_init_data(raw)
+    slug = str(request.query_params.get("business") or request.headers.get("X-Business-Slug") or "").strip().lower()
+    if slug and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) and BOOKING_API_URL and BOOKING_API_KEY:
+        try:
+            bot = await booking_api({"action": "get_business_bot_by_slug", "public_slug": slug})
+            if isinstance(bot, dict) and bot.get("token"):
+                try:
+                    return validate_init_data(raw, str(bot["token"]))
+                except HTTPException:
+                    pass
+        except ApiError:
+            logger.warning("Could not load managed bot token for Mini App signature verification")
+    return validate_init_data(raw, BOT_TOKEN)
 
 
 async def resolve_webapp_business(request: Request, user: dict, requested_slug: str | None = None):
@@ -1212,7 +1524,7 @@ async def api_create_shop_order(public_slug: str, request: Request):
 
 @app.get("/api/meta")
 async def api_meta(request: Request):
-    user = require_webapp_user(request)
+    user = await require_webapp_user(request)
     enforce_rate_limit("meta-ip", get_client_ip(request), 90, 60, "Слишком много запросов. Попробуйте позже.")
     enforce_rate_limit("meta-user", str(user["id"]), 120, 60, "Слишком много запросов. Попробуйте позже.")
     business = await resolve_webapp_business(request, user)
@@ -1236,7 +1548,7 @@ async def api_meta(request: Request):
 
 @app.get("/api/availability")
 async def api_availability(request: Request, booking_date: str):
-    user = require_webapp_user(request)
+    user = await require_webapp_user(request)
     enforce_rate_limit("availability-ip", get_client_ip(request), 120, 60, "Слишком много запросов. Попробуйте позже.")
     enforce_rate_limit("availability-user", str(user["id"]), 120, 60, "Слишком много запросов. Попробуйте позже.")
     business = await resolve_webapp_business(request, user)
@@ -1266,7 +1578,7 @@ async def api_availability(request: Request, booking_date: str):
 
 @app.post("/api/book")
 async def api_book(request: Request):
-    user = require_webapp_user(request)
+    user = await require_webapp_user(request)
     enforce_rate_limit("book-ip", get_client_ip(request), 20, 60, "Слишком много попыток записи. Попробуйте позже.")
     enforce_rate_limit("book-user", str(user["id"]), 4, 300, "Слишком много записей за короткое время. Попробуйте позже.")
     body = await read_json_payload(request, 16384, "Некорректные данные формы.")
