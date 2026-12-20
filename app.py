@@ -237,7 +237,21 @@ async def get_business_for_chat(chat_id: int):
     return await get_business_by_id(BUSINESS_ID)
 
 
-def telegram_markup(public_slug: str | None = None) -> dict:
+def telegram_markup(public_slug: str | None = None, business: dict | None = None) -> dict:
+    is_seller = bool(business and business.get("account_type") == "seller")
+    if is_seller and public_slug:
+        store_url = PUBLIC_URL + "/shop/" + quote(public_slug, safe="")
+        contact_url = store_url + "?contact=1"
+        return {
+            "inline_keyboard": [
+                [{"text": "🛍 Открыть каталог", "style": "primary", "web_app": {"url": store_url}}],
+                [
+                    {"text": "✉️ Написать продавцу", "web_app": {"url": contact_url}},
+                    {"text": "ℹ️ О продавце", "callback_data": "about:" + str(public_slug)},
+                ],
+            ]
+        }
+
     app_url = WEBAPP_URL
     if public_slug:
         app_url += "?business=" + quote(public_slug, safe="")
@@ -276,6 +290,7 @@ async def connect_telegram(chat_id: int, telegram_user_id: int, username: str | 
             "business_id": business_id,
             "chat_id": int(chat_id),
         })
+        linked_business = await get_business_by_id(business_id)
         business_name = html.escape(str(row.get("business_name") or "вашей компании"))
         await telegram_call("sendMessage", {
             "chat_id": int(chat_id),
@@ -285,7 +300,10 @@ async def connect_telegram(chat_id: int, telegram_user_id: int, username: str | 
                 "Теперь уведомления о новых заявках будут приходить сюда."
             ),
             "parse_mode": "HTML",
-            "reply_markup": telegram_markup(),
+            "reply_markup": telegram_markup(
+                str((linked_business or {}).get("public_slug") or ""),
+                linked_business if isinstance(linked_business, dict) else None,
+            ),
         })
     except Exception:
         logger.warning("Telegram account linking failed")
@@ -479,7 +497,7 @@ async def send_start_message(chat_id: int, first_name: str | None = None, busine
     if business is None:
         business = await get_business_for_chat(chat_id)
     if not business:
-        await send_plain_message(chat_id, "Не удалось найти компанию. Откройте персональную ссылку для записи, которую вам прислал бизнес.")
+        await send_plain_message(chat_id, "Не удалось найти компанию. Откройте персональную ссылку, которую вам прислал бизнес.")
         return
 
     business_id = str(business["id"])
@@ -494,21 +512,49 @@ async def send_start_message(chat_id: int, first_name: str | None = None, busine
         logger.exception("Could not save Telegram chat context for business=%s", business_id)
 
     name = str(business.get("name") or "Наш бизнес")
-    welcome = str(business.get("welcome_text") or "Выберите услугу, дату и удобное время — мы бережно сохраним вашу запись.")
+    is_seller = str(business.get("account_type") or "business") == "seller"
+    welcome = str(business.get("welcome_text") or (
+        "Посмотрите каталог, выберите товар и оформите заказ. Доступны самовывоз и доставка."
+        if is_seller else
+        "Выберите услугу, дату и удобное время — мы бережно сохраним вашу запись."
+    ))
     greeting = f"Здравствуйте, {html.escape(first_name)}! 👋\n\n" if first_name else "Здравствуйте! 👋\n\n"
-    message = (
-        f"<b>{html.escape(name)}</b>\n"
-        f"{greeting}"
-        f"{html.escape(welcome)}\n\n"
-        "Нажмите кнопку ниже, чтобы открыть форму записи."
-    )
+    if is_seller:
+        message = (
+            f"<b>{html.escape(name)}</b>\n"
+            f"{greeting}"
+            f"{html.escape(welcome)}\n\n"
+            "Откройте каталог: можно посмотреть фото и описание товаров, проверить наличие, "
+            "выбрать количество, самовывоз или доставку и отправить заказ. "
+            "Чтобы задать вопрос, нажмите «Написать продавцу»."
+        )
+        menu_text = "Каталог"
+        menu_url = PUBLIC_URL + "/shop/" + quote(public_slug, safe="")
+    else:
+        message = (
+            f"<b>{html.escape(name)}</b>\n"
+            f"{greeting}"
+            f"{html.escape(welcome)}\n\n"
+            "Нажмите кнопку ниже, чтобы открыть форму записи."
+        )
+        menu_text = "Записаться"
+        menu_url = WEBAPP_URL + ("?business=" + quote(public_slug, safe="") if public_slug else "")
+
+    try:
+        await telegram_call("setChatMenuButton", {
+            "chat_id": int(chat_id),
+            "menu_button": {"type": "web_app", "text": menu_text, "web_app": {"url": menu_url}},
+        })
+    except Exception:
+        logger.warning("Could not set customer menu button for chat=%s", chat_id)
+
     await telegram_call(
         "sendMessage",
         {
             "chat_id": int(chat_id),
             "text": message,
             "parse_mode": "HTML",
-            "reply_markup": telegram_markup(public_slug),
+            "reply_markup": telegram_markup(public_slug, business),
         },
     )
 
@@ -818,7 +864,9 @@ async def api_owner_redeem(request: Request):
                     f"Компания: <b>{html.escape(str(business.get('name') or 'Ваш бизнес'))}</b>\n"
                     f"Ссылка для клиентов: {html.escape(booking_link)}\n\n"
                     f"Доступ до: <b>{html.escape(str(result.get('license_expires_at') or ''))}</b>\n\n"
-                    "Добавьте услуги и настройте расписание на сайте."
+                    ("Добавьте товары, фотографии, цены и остатки в кабинете. Покупатели смогут открыть каталог и оформить заказ."
+                     if str(business.get("account_type") or "business") == "seller"
+                     else "Добавьте услуги и настройте расписание на сайте.")
                 ),
                 "parse_mode": "HTML",
             })
@@ -1011,6 +1059,18 @@ async def telegram_webhook(request: Request):
                 return {"ok": True}
             business_id = str(business["id"])
             if callback_action == "services":
+                if str(business.get("account_type") or "business") == "seller":
+                    await telegram_call("sendMessage", {
+                        "chat_id": int(chat_id),
+                        "text": (
+                            f"<b>{html.escape(str(business.get('name') or 'Продавец'))}</b>\n\n"
+                            "Здесь можно покупать товары, а не записываться на услуги. "
+                            "Откройте каталог, чтобы посмотреть описание, цену и наличие."
+                        ),
+                        "parse_mode": "HTML",
+                        "reply_markup": telegram_markup(str(business.get("public_slug") or ""), business),
+                    })
+                    return {"ok": True}
                 _, services = await get_business_and_services(business_id)
                 lines = [f"<b>{html.escape(str(business.get('name') or 'Услуги'))}</b>\n"]
                 for service in services:
@@ -1020,17 +1080,21 @@ async def telegram_webhook(request: Request):
                 lines.append("\nНажмите «Записаться онлайн», чтобы выбрать удобное время.")
                 await telegram_call("sendMessage", {
                     "chat_id": int(chat_id), "text": "\n".join(lines),
-                    "parse_mode": "HTML", "reply_markup": telegram_markup(str(business.get("public_slug") or "")),
+                    "parse_mode": "HTML", "reply_markup": telegram_markup(str(business.get("public_slug") or ""), business),
                 })
             elif callback_action == "about":
+                is_seller = str(business.get("account_type") or "business") == "seller"
                 text = (
-                    f"<b>{html.escape(str(business.get('name') or 'Наш бизнес'))}</b>\n\n"
-                    f"{html.escape(str(business.get('welcome_text') or 'Будем рады видеть вас!'))}"
+                    f"<b>{html.escape(str(business.get('name') or ('Продавец' if is_seller else 'Наш бизнес')))}</b>\n\n"
+                    f"{html.escape(str(business.get('welcome_text') or ('Посмотрите каталог, наличие и условия заказа. Доступны самовывоз и доставка.' if is_seller else 'Будем рады видеть вас!')))}"
                 )
+                if is_seller:
+                    text += "\n\nЧтобы купить товар, откройте каталог. По вопросам нажмите «Написать продавцу»."
                 await telegram_call("sendMessage", {
                     "chat_id": int(chat_id), "text": text, "parse_mode": "HTML",
-                    "reply_markup": telegram_markup(str(business.get("public_slug") or "")),
+                    "reply_markup": telegram_markup(str(business.get("public_slug") or ""), business),
                 })
+
         except Exception:
             logger.exception("Could not process Telegram callback")
             await send_plain_message(chat_id, "Не удалось загрузить информацию. Попробуйте открыть меню ещё раз.")
@@ -1170,8 +1234,6 @@ async def api_create_shop_order(public_slug: str, request: Request):
 
     business_id = str(business["id"])
     total = str(order.get("total_amount") or "0")
-    date_label = str(order.get("pickup_date") or "не выбрана")
-    time_label = str(order.get("pickup_time") or "")
     fulfill_label = "Самовывоз" if fulfillment == "pickup" else "Доставка"
     owner_text = (
         "🛍 <b>Новый заказ в BookingOS</b>\n\n"
@@ -1182,8 +1244,7 @@ async def api_create_shop_order(public_slug: str, request: Request):
         f"Количество: {quantity}\n"
         f"Сумма: <b>{html.escape(total)} ₽</b>\n"
         f"Получение: {fulfill_label}\n"
-        f"Дата: {date_label}" + (f" · {time_label[:5]}" if time_label else "")
-        + (f"\nКомментарий: {html.escape(comment)}" if comment else "")
+        + (f"\nАдрес / комментарий: {html.escape(comment)}" if comment else "")
         + "\n\nОткройте кабинет BookingOS, чтобы подтвердить или отклонить заказ."
     )
     try:
@@ -1209,6 +1270,60 @@ async def api_create_shop_order(public_slug: str, request: Request):
         "total_amount": total,
     }
 
+
+
+@app.post("/api/shop/{public_slug}/contact")
+async def api_contact_seller(public_slug: str, request: Request):
+    enforce_rate_limit("shop-contact-ip", get_client_ip(request), 8, 300, "Слишком много сообщений. Попробуйте позже.")
+    if len(public_slug) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", public_slug):
+        raise HTTPException(status_code=404, detail="Продавец не найден.")
+    body = await read_json_payload(request, 8192, "Некорректное сообщение.")
+    customer_name = " ".join(str(body.get("customer_name", "")).split()).strip()
+    customer_phone = " ".join(str(body.get("customer_phone", "")).split()).strip()
+    message = str(body.get("message", "")).strip()
+    if len(customer_name) < 2 or len(customer_name) > 120:
+        raise HTTPException(status_code=400, detail="Укажите имя (от 2 до 120 символов).")
+    if customer_phone and (len(customer_phone) < 6 or len(customer_phone) > 40):
+        raise HTTPException(status_code=400, detail="Проверьте номер телефона.")
+    if len(message) < 5 or len(message) > 2000:
+        raise HTTPException(status_code=400, detail="Сообщение должно содержать от 5 до 2 000 символов.")
+
+    try:
+        business = await get_business_by_slug(public_slug)
+    except ApiError:
+        raise HTTPException(status_code=503, detail="Не удалось связаться с продавцом. Попробуйте позже.")
+    if not isinstance(business, dict) or business.get("account_type") != "seller":
+        raise HTTPException(status_code=404, detail="Продавец не найден.")
+    expires = business.get("license_expires_at")
+    if business.get("license_status") != "active" or (expires and datetime.fromisoformat(str(expires).replace("Z", "+00:00")) <= datetime.now(timezone.utc)):
+        raise HTTPException(status_code=404, detail="Продавец временно недоступен.")
+
+    recipients = await booking_api({"action": "notification_chat_ids", "business_id": str(business["id"])})
+    recipients = list(recipients or [])
+    if business.get("owner_chat_id"):
+        recipients.append(int(business["owner_chat_id"]))
+    recipients = sorted(set(int(value) for value in recipients if value))
+    if not recipients:
+        raise HTTPException(status_code=503, detail="Продавец пока не подключил уведомления.")
+
+    sender_phone = f"\nТелефон: {html.escape(customer_phone)}" if customer_phone else ""
+    owner_text = (
+        "✉️ <b>Новое сообщение от покупателя</b>\n\n"
+        f"Магазин: <b>{html.escape(str(business.get('name') or 'Магазин'))}</b>\n"
+        f"Имя: <b>{html.escape(customer_name)}</b>"
+        + sender_phone
+        + f"\n\nСообщение:\n{html.escape(message)}"
+    )
+    delivered = 0
+    for recipient in recipients:
+        try:
+            await telegram_call("sendMessage", {"chat_id": recipient, "text": owner_text, "parse_mode": "HTML"})
+            delivered += 1
+        except Exception:
+            logger.warning("Could not deliver seller contact message to recipient")
+    if not delivered:
+        raise HTTPException(status_code=503, detail="Не удалось доставить сообщение продавцу. Попробуйте позже.")
+    return {"ok": True}
 
 @app.get("/api/meta")
 async def api_meta(request: Request):
