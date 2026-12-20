@@ -99,6 +99,9 @@
     if(body.fulfillment_method==="delivery" && $("deliveryAddress").value.trim().length<5){
       err.textContent="Укажите адрес доставки.";err.classList.add("show");return;
     }
+    if(body.customer_comment.length>1000){
+      err.textContent="Сократите адрес доставки или комментарий до 1 000 символов.";err.classList.add("show");return;
+    }
     if(!Number.isInteger(body.quantity)||body.quantity<1||body.quantity>Math.min(99,Number(selected.stock))){err.textContent="Проверьте количество товара в наличии.";err.classList.add("show");return;}
     button.disabled=true;button.textContent="Отправляем…";
     try{
@@ -116,7 +119,7 @@
     $("dialogTitle").textContent="Написать продавцу";
     $("orderContent").innerHTML=
       '<form id="contactForm"><div class="field"><label for="contactName">Ваше имя</label><input id="contactName" maxlength="120" autocomplete="name" required placeholder="Как к вам обращаться"></div>'+
-      '<div class="field"><label for="contactPhone">Телефон для ответа (необязательно)</label><input id="contactPhone" maxlength="40" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00"></div>'+
+      '<div class="field"><label for="contactPhone">Телефон или Telegram @username для ответа</label><input id="contactPhone" maxlength="64" required placeholder="+7 900 000-00-00 или @username"></div>'+
       '<div class="field"><label for="contactMessage">Сообщение</label><textarea id="contactMessage" maxlength="2000" required placeholder="Напишите, что хотите уточнить по товару…"></textarea></div>'+
       '<div class="form-error" id="contactError"></div><button class="primary" id="sendContact" type="submit">Отправить продавцу</button></form>';
     $("orderModal").hidden=false;
