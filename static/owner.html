@@ -169,15 +169,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3p
 }
 </style></head><body><main class="wrap">
 <header class="brand"><div class="logo">B</div><div>BookingOS<div style="font-size:11px;font-weight:500;color:#7a8a9e;margin-top:2px">Подключение бизнеса</div></div></header>
-<section class="hero"><div class="eyebrow">ВАШ ПРОЕКТ · ВАШЕ ВРЕМЯ</div><h1>Принимайте заявки,<br>заказы и записи онлайн</h1><p>BookingOS подходит продавцам товаров и большим компаниям: персональная страница, заявки и удобное управление в одном кабинете.</p></section>
-<section id="accountTypePane">
-<h2 class="section-title">Для чего вам BookingOS?</h2><p class="section-hint">Выберите один из двух форматов работы.</p>
-<div class="plans">
-<button type="button" class="plan account-type" data-account-type="seller" aria-pressed="false"><span class="radio"></span><span class="plan-main"><span class="plan-name">Продавец товаров</span><div class="plan-note">Авито, Юла, барахолки, рынки, небольшие магазины и частные продажи</div></span></button>
-<button type="button" class="plan account-type" data-account-type="business" aria-pressed="false"><span class="radio"></span><span class="plan-main"><span class="plan-name">Большой бизнес</span><div class="plan-note">Компании, сети, команды, сотрудники и несколько направлений работы</div></span></button>
-</div><p class="note" id="accountTypeHint">Выберите формат, чтобы продолжить подключение.</p>
-</section>
-<div id="orderPane" style="display:none"><h2 class="section-title">Как назовём ваш магазин или компанию?</h2><div class="glass name-card"><label class="field-label" id="accountNameLabel" for="businessName">НАЗВАНИЕ МАГАЗИНА ИЛИ КОМПАНИИ</label><input id="businessName" class="name-input" maxlength="120" placeholder="Например, магазин или компания"></div>
+<section class="hero"><div class="eyebrow">ВАШ БИЗНЕС · ВАШЕ ВРЕМЯ</div><h1>Начните принимать<br>онлайн-записи</h1><p>Персональная ссылка, уведомления в Telegram, услуги и расписание — всё для работы с клиентами.</p></section>
+<div id="orderPane"><h2 class="section-title">Как назовём ваш бизнес?</h2><div class="glass name-card"><label class="field-label" for="businessName">НАЗВАНИЕ КОМПАНИИ</label><input id="businessName" class="name-input" maxlength="120" placeholder="Например, Студия красоты"></div>
 <h2 class="section-title">Выберите тариф</h2><p class="section-hint">Выберите подходящий тариф и отправьте заявку. Менеджер свяжется с вами в течение 24 часов.</p>
 <div class="plans">
 <button type="button" class="plan selected" data-plan="month_1" aria-pressed="true"><span class="radio"></span><span class="plan-main"><span class="plan-name">1 месяц</span><div class="plan-price">1 999 ₽</div><div class="plan-note">Доступ ко всем функциям</div></span></button>
@@ -185,33 +178,18 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3p
 <button type="button" class="plan" data-plan="year_1" aria-pressed="false"><span class="radio"></span><span class="plan-main"><span class="plan-name">1 год</span><div class="plan-price">5 000 ₽</div><div class="plan-note">Около 417 ₽ в месяц</div></span><span class="save">Экономия 18 988 ₽</span></button>
 </div><button type="button" class="primary" id="continueBtn">Подать заявку на создание кабинета →</button></div>
 <div class="glass payment" id="paymentPane"><div class="eyebrow" style="color:#d5dbe6">ЗАЯВКА ПРИНЯТА</div><h2 class="section-title" style="margin:8px 0">Ваша заявка успешно отправлена</h2><div id="planTitle" class="muted"></div><div class="steps"><b>Что дальше?</b><br>Мы рассмотрим вашу заявку в течение 24 часов. Менеджер свяжется с вами в Telegram, согласует детали и сообщит дальнейшие шаги.<br><br>После согласования и подтверждения оплаты вы получите одноразовый код активации. Введите его на сайте BookingOS, чтобы открыть личный кабинет.<br><br>Чеки, фотографии и скриншоты отправлять не нужно.</div><p class="note">Заявка зарегистрирована. Повторно отправлять её не нужно — ожидайте сообщения менеджера.</p></div>
-<div class="error" id="errorBox" role="alert" aria-live="polite"></div><p class="note">Клиенты по-прежнему используют отдельное Mini App для оформления записи. Демо доступно на сайте BookingOS.</p>
+<div class="error" id="errorBox" role="alert" aria-live="polite"></div><p class="note">Клиенты записываются по вашей персональной ссылке в Telegram. Демо доступно на сайте BookingOS.</p>
 </main><script>
 (function(){
  const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
  const initData=tg?tg.initData:"";
  if(tg){try{tg.ready();tg.expand();tg.setHeaderColor("#090A0D");tg.setBackgroundColor("#090A0D");if(tg.setBottomBarColor)tg.setBottomBarColor("#090A0D");}catch(e){}}
- let selected="month_1",selectedAccountType="",businessReadOnly=false;const $=id=>document.getElementById(id);
- const accountTypeTitle=type=>type==="seller"?"Продавец товаров":"Большой бизнес";
- function chooseAccountType(type,locked=false){
-   selectedAccountType=type;
-   document.querySelectorAll(".account-type").forEach(button=>{
-     const active=button.dataset.accountType===type;
-     button.classList.toggle("selected",active);
-     button.setAttribute("aria-pressed",active?"true":"false");
-     button.disabled=locked;
-   });
-   $("orderPane").style.display="block";
-   $("accountTypeHint").textContent=locked?"Формат кабинета закреплён за вашим действующим профилем.":"Можно изменить выбор до отправки заявки.";
-   $("accountNameLabel").textContent=type==="seller"?"НАЗВАНИЕ МАГАЗИНА / ПРОФИЛЯ":"НАЗВАНИЕ КОМПАНИИ";
-   $("businessName").placeholder=type==="seller"?"Например, магазин на Авито или частный продавец":"Например, сеть магазинов или автосервис";
- }
+ let selected="month_1",businessReadOnly=false;const $=id=>document.getElementById(id);
  function showError(m){$("errorBox").textContent=m;$("errorBox").style.display="block";}
  function clearError(){$("errorBox").textContent="";$("errorBox").style.display="none";}
  function planTitle(code){return ({month_1:"1 месяц",month_3:"3 месяца",year_1:"1 год"})[code]||"выбранный тариф";}
  function dateText(value){if(!value)return "не указан";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleDateString("ru-RU",{day:"2-digit",month:"long",year:"numeric"});}
  document.querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.plan;document.querySelectorAll("[data-plan]").forEach(x=>{x.classList.toggle("selected",x===b);x.setAttribute("aria-pressed",x===b?"true":"false");});clearError();}));
- document.querySelectorAll(".account-type").forEach(b=>b.addEventListener("click",()=>{chooseAccountType(b.dataset.accountType,false);clearError();}));
  async function loadOwnerStatus(){
    if(!initData)return;
    try{
@@ -219,12 +197,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3p
      if(!r.ok)return;
      const data=await r.json();
      if(data.pending_request){
-       $("accountTypePane").style.display="none";$("orderPane").style.display="none";
-       $("planTitle").textContent=accountTypeTitle(data.pending_request.account_type)+" · "+planTitle(data.pending_request.plan_code)+" · "+(data.pending_request.business_name||"Заявка отправлена");
+       $("orderPane").style.display="none";
+       $("planTitle").textContent="Бизнес · "+planTitle(data.pending_request.plan_code)+" · "+(data.pending_request.business_name||"Заявка отправлена");
        $("paymentPane").style.display="block";return;
      }
      if(!data.exists||!data.business)return;
-     const b=data.business;chooseAccountType(b.account_type||"business",true);$("businessName").value=b.name||"";
+     const b=data.business;$("businessName").value=b.name||"";
      $("businessName").readOnly=true;businessReadOnly=true;$("businessName").style.opacity=".78";
      const headings=document.querySelectorAll("#orderPane .section-title");
      if(headings[0])headings[0].textContent="Продление тарифа";
@@ -237,14 +215,13 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3p
    clearError();
    if(!initData){showError("Откройте Mini App через кнопку в Telegram-боте.");return;}
    const business_name=$("businessName").value.trim();
-   if(!selectedAccountType){showError("Выберите формат кабинета.");return;}
-   if(business_name.length<2){showError(selectedAccountType==="seller"?"Введите название магазина или профиля.":"Введите название компании.");return;}
+   if(business_name.length<2){showError("Введите название компании.");return;}
    $("continueBtn").disabled=true;$("continueBtn").textContent="Отправляем заявку…";
    try{
-     const r=await fetch("/api/owner/order",{method:"POST",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({plan_code:selected,business_name,account_type:selectedAccountType})});
+     const r=await fetch("/api/owner/order",{method:"POST",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({plan_code:selected,business_name})});
      const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"Не удалось отправить заявку.");
-     $("planTitle").textContent=accountTypeTitle(d.account_type||selectedAccountType)+" · "+d.plan_title+" · "+business_name;
-     $("accountTypePane").style.display="none";$("orderPane").style.display="none";$("paymentPane").style.display="block";window.scrollTo({top:0,behavior:"smooth"});
+     $("planTitle").textContent="Бизнес · "+d.plan_title+" · "+business_name;
+     $("orderPane").style.display="none";$("paymentPane").style.display="block";window.scrollTo({top:0,behavior:"smooth"});
    }catch(e){showError(e.message||"Не удалось отправить заявку.");}
    finally{$("continueBtn").disabled=false;$("continueBtn").textContent=businessReadOnly?"Подать заявку на продление →":"Подать заявку на создание кабинета →";}
  });
