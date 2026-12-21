@@ -502,6 +502,16 @@ async def send_start_message(chat_id: int, first_name: str | None = None, busine
         f"{html.escape(welcome)}\n\n"
         "Нажмите кнопку ниже, чтобы открыть форму записи."
     )
+    menu_url = WEBAPP_URL + ("?business=" + quote(public_slug, safe="") if public_slug else "")
+    try:
+        # Overwrite any old seller-specific per-chat menu with the business booking action.
+        await telegram_call("setChatMenuButton", {
+            "chat_id": int(chat_id),
+            "menu_button": {"type": "web_app", "text": "Записаться", "web_app": {"url": menu_url}},
+        })
+    except Exception:
+        logger.warning("Could not reset customer menu button for chat=%s", chat_id)
+
     await telegram_call(
         "sendMessage",
         {
