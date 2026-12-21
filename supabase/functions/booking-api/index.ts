@@ -188,9 +188,7 @@ async function redeemOwnerCode(rawCode: string): Promise<any> {
     const business = {
       id: businessId,
       name,
-      welcome_text: String(paymentOrder.account_type ?? "business") === "seller"
-        ? "Посмотрите каталог товаров и отправьте заявку на бронь или заказ. Мы свяжемся с вами для подтверждения."
-        : "Выберите услугу, дату и удобное время — мы будем рады вас видеть.",
+      welcome_text: "Выберите услугу, дату и удобное время — мы будем рады вас видеть.",
       timezone: "Europe/Berlin",
       open_days: [1, 2, 3, 4, 5, 6],
       time_slots: ["10:00", "11:00", "12:00", "14:00", "15:00", "16:00"],
@@ -198,7 +196,6 @@ async function redeemOwnerCode(rawCode: string): Promise<any> {
       owner_chat_id: telegramChatId,
       public_slug: publicSlug,
       license_status: "active",
-      account_type: String(paymentOrder.account_type ?? "business"),
       license_plan: planCode,
       license_started_at: now,
       license_expires_at: licenseExpiresAt,
@@ -296,7 +293,7 @@ class ApiConflict extends Error {
 async function handleAction(body: Record<string, any>): Promise<any> {
   const action = String(body.action ?? "");
   const businessId = String(body.business_id ?? "").trim();
-  if (["bootstrap", "get_business", "services", "save_session", "booked_times", "create_booking", "claim_owner", "set_chat_context", "notification_chat_ids", "create_seller_order"].includes(action)) {
+  if (["bootstrap", "get_business", "services", "save_session", "booked_times", "create_booking", "claim_owner", "set_chat_context", "notification_chat_ids"].includes(action)) {
     if (!businessId || businessId.length > 80) throw new Error("invalid_business_id");
   }
 
@@ -305,19 +302,16 @@ async function handleAction(body: Record<string, any>): Promise<any> {
       const telegramUserId = Number(body.telegram_user_id);
       const chatId = Number(body.chat_id);
       const planCode = String(body.plan_code ?? "");
-      let accountType = String(body.account_type ?? "business");
       const businessName = String(body.business_name ?? "").trim().slice(0, 120);
       const firstName = String(body.telegram_first_name ?? "").trim().slice(0, 128);
       const lastName = String(body.telegram_last_name ?? "").trim().slice(0, 128);
       const plans: Record<string, number> = { month_1: 1999, month_3: 2690, year_1: 5000 };
       if (!Number.isSafeInteger(telegramUserId) || !Number.isSafeInteger(chatId) ||
-          !plans[planCode] || businessName.length < 2 ||
-          !["seller", "business"].includes(accountType)) throw new Error("invalid_license_application");
+          !plans[planCode] || businessName.length < 2) throw new Error("invalid_license_application");
       const ownerBusiness = await getOwnerBusinessByTelegram(telegramUserId);
       if (ownerBusiness) {
         const ownerTelegramId = Number(ownerBusiness.license_telegram_user_id ?? ownerBusiness.owner_chat_id);
         if (ownerTelegramId !== telegramUserId) throw new ApiConflict("business_already_exists");
-        accountType = String(ownerBusiness.account_type ?? "business");
       }
       const now = new Date().toISOString();
       const pendingOrders = await dbRequest(
@@ -334,7 +328,6 @@ async function handleAction(body: Record<string, any>): Promise<any> {
         telegram_first_name: firstName || null, telegram_last_name: lastName || null,
         business_name: ownerBusiness ? String(ownerBusiness.name ?? businessName).slice(0, 120) : businessName,
         business_id: ownerBusiness ? String(ownerBusiness.id) : null,
-        account_type: accountType,
         plan_code: planCode, amount_rub: plans[planCode], status: "pending",
         created_at: now, expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       }, "return=representation");
@@ -576,76 +569,6 @@ async function handleAction(body: Record<string, any>): Promise<any> {
 
     case "get_business_by_slug":
       return await getBusinessBySlug(String(body.public_slug ?? "").trim());
-
-    case "public_shop": {
-      const slug = String(body.public_slug ?? "").trim().toLowerCase();
-      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
-        throw new Error("invalid_public_slug");
-      }
-      const business = await getBusinessBySlug(slug);
-      if (!business || business.account_type !== "seller") throw new ApiConflict("shop_not_found");
-      const listings = await dbRequest(
-        `listings?business_id=eq.${encoded(String(business.id))}&is_active=eq.true&select=id,title,description,price,stock,image_url,created_at&order=sort_order.asc,created_at.desc`,
-      );
-      return {
-        business: {
-          id: String(business.id),
-          name: String(business.name ?? "Магазин"),
-          public_slug: String(business.public_slug ?? slug),
-          welcome_text: String(business.welcome_text ?? ""),
-        },
-        listings: Array.isArray(listings) ? listings : [],
-      };
-    }
-
-    case "create_seller_order": {
-      const business = await requireActiveBusiness(businessId);
-      if (business.account_type !== "seller") throw new ApiConflict("seller_unavailable");
-      const listingId = String(body.listing_id ?? "");
-      const quantity = Number(body.quantity);
-      const customerName = String(body.customer_name ?? "").trim();
-      const customerPhone = String(body.customer_phone ?? "").trim();
-      const fulfillment = String(body.fulfillment_method ?? "pickup");
-      const pickupDate = body.pickup_date ? String(body.pickup_date) : null;
-      const pickupTime = body.pickup_time ? String(body.pickup_time) : null;
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(listingId) ||
-          !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99 ||
-          customerName.length < 2 || customerName.length > 120 ||
-          customerPhone.length < 6 || customerPhone.length > 40 ||
-          !["pickup", "delivery"].includes(fulfillment) ||
-          (pickupDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(pickupDate)) ||
-          (pickupTime !== null && !/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(pickupTime))) {
-        throw new Error("invalid_seller_order");
-      }
-      try {
-        const order = await dbRequest("rpc/create_seller_order", "POST", {
-          p_business_id: businessId,
-          p_listing_id: listingId,
-          p_quantity: quantity,
-          p_customer_name: customerName,
-          p_customer_phone: customerPhone,
-          p_customer_username: String(body.customer_username ?? "").slice(0, 64) || null,
-          p_customer_comment: String(body.customer_comment ?? "").slice(0, 1000),
-          p_fulfillment_method: fulfillment,
-          p_pickup_date: pickupDate,
-          p_pickup_time: pickupTime,
-        });
-        return {
-          order,
-          business: {
-            id: String(business.id),
-            name: String(business.name ?? "Магазин"),
-            owner_chat_id: business.owner_chat_id ?? null,
-          },
-        };
-      } catch (error) {
-        const message = String(error);
-        if (message.includes("insufficient_stock")) throw new ApiConflict("insufficient_stock");
-        if (message.includes("listing_unavailable")) throw new ApiConflict("listing_unavailable");
-        if (message.includes("seller_unavailable")) throw new ApiConflict("seller_unavailable");
-        throw error;
-      }
-    }
 
     case "get_chat_context": {
       const chatId = Number(body.chat_id);
