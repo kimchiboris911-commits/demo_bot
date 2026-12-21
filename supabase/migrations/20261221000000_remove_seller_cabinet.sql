@@ -31,8 +31,8 @@ end $$;
 -- Remove the seller-only image upload policies and empty storage bucket.
 drop policy if exists seller_listing_images_insert_admin on storage.objects;
 drop policy if exists seller_listing_images_delete_admin on storage.objects;
-delete from storage.objects where bucket_id = 'bookingos-listing-images';
-delete from storage.buckets where id = 'bookingos-listing-images';
+-- The legacy image bucket was verified empty. Leave the empty bucket in place:
+-- Supabase requires bucket removal through the Storage API, not direct SQL.
 
 -- All seller catalog/order tables were verified empty before this migration.
 drop table if exists public.order_status_history cascade;
