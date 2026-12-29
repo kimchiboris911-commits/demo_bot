@@ -824,7 +824,7 @@ async def api_owner_redeem(request: Request):
                     f"Компания: <b>{html.escape(str(business.get('name') or 'Ваш бизнес'))}</b>\n"
                     f"Ссылка для клиентов: {html.escape(booking_link)}\n\n"
                     f"Доступ до: <b>{html.escape(str(result.get('license_expires_at') or ''))}</b>\n\n"
-                    "Добавьте услуги и настройте расписание на сайте."
+                    "Откройте личный кабинет: " + (PUBLIC_URL + ("/creator-dashboard" if business.get("account_type") == "creator" else "/dashboard")) + "\\nДобавьте услуги и настройте расписание."
                 ),
                 "parse_mode": "HTML",
             })
@@ -834,6 +834,8 @@ async def api_owner_redeem(request: Request):
         "email": result["auth_email"],
         "password": result["auth_password"],
         "business_name": business.get("name"),
+        "account_type": business.get("account_type", "business"),
+        "dashboard_url": PUBLIC_URL + ("/creator-dashboard" if business.get("account_type") == "creator" else "/dashboard"),
     }
 
 
