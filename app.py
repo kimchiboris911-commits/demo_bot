@@ -726,7 +726,8 @@ async def api_owner_create_order(request: Request):
     account_type_label="Эксперт / блогер" if account_type=="creator" else "Бизнес"
     manager_text=(
         "📨 <b>Новая заявка BookingOS</b>\n\n"
-        f"<b>Тип:</b> {html.escape(request_type)}\n"
+        f"<b>Тип заявки:</b> {html.escape(request_type)}\n"
+        f"<b>Кабинет:</b> {html.escape(account_type_label)}\n"
         f"<b>Компания:</b> {html.escape(business_name)}\n"
         f"<b>Тариф:</b> {html.escape(plan['title'])}\n"
         f"<b>Стоимость:</b> {plan['amount']:,} ₽\n\n"
