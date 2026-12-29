@@ -1036,7 +1036,7 @@
   <section id="appView" class="app-shell hidden">
     <aside class="sidebar">
       <div class="brand"><div class="brand-mark">B</div>BookingOS</div>
-      <div class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <div class="side-label">КАБИНЕТ ЭКСПЕРТА</div>
       <nav class="nav">
         <button data-page="overview" class="active"><span class="nav-ico">⌂</span>Обзор</button>
         <button data-page="bookings"><span class="nav-ico">▣</span>Заявки</button>
@@ -1127,6 +1127,7 @@
     $("setupView").classList.add("hidden");$("appView").classList.remove("hidden");
     const saved=localStorage.getItem("bookingos.businessId");
     currentBusiness=businesses.find(b=>b.id===saved)||businesses[0];
+    if(currentBusiness.account_type==="creator" && window.location.pathname!=="/creator-dashboard"){window.location.assign("/creator-dashboard");return;}
     currentMembership=memberships.find(m=>m.business_id===currentBusiness.id)||memberships[0];
     const telegramLabel=currentMembership&&currentMembership.telegram_username?("@"+currentMembership.telegram_username):"Владелец Telegram";
     $("userEmail").textContent=telegramLabel;
@@ -1188,7 +1189,7 @@
     const max=Math.max(1,...last7.map(x=>x.count));
     const maxH=last7.map(x=>'<div class="bar-wrap"><div class="bar" style="height:'+Math.max(4,Math.round(x.count/max*100))+'%"></div><span class="bar-label">'+esc(x.label)+'</span></div>').join("");
     const list=upcoming.length?upcoming.map(b=>'<div class="booking-mini"><div class="time-box">'+esc(fmtTime(b.booking_time))+'</div><div><strong>'+esc(b.customer_name)+'</strong><small>'+esc(b.service_name||"Услуга")+' · '+esc(fmtDate(b.booking_date))+'</small></div>'+statusPill(b.status)+'</div>').join(""):'<div class="empty"><b>Пока нет записей</b>Когда клиент запишется через Telegram, заявка появится здесь.</div>';
-    return '<div class="page-head"><div><div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div><h2>Добро пожаловать!</h2><p>Здесь собрана актуальная информация о записях и клиентах.</p></div><button class="btn btn-primary" data-goto="settings">Настроить подключение ↗</button></div>'+
+    return '<div class="page-head"><div><div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div><h2>Добро пожаловать!</h2><p>Здесь ваши услуги, расписание, записи и клиенты — в одном месте.</p></div><button class="btn btn-primary" data-goto="settings">Настроить профиль ↗</button></div>'+
       '<div class="grid-stats">'+
       '<div class="card stat-card"><div class="stat-top"><span>Записи сегодня</span><span class="stat-icon">▣</span></div><div class="stat-value">'+todayBookings.length+'</div><div class="stat-foot">На '+fmtDate(today)+'</div></div>'+
       '<div class="card stat-card"><div class="stat-top"><span>Всего записей</span><span class="stat-icon">◷</span></div><div class="stat-value">'+active+'</div><div class="stat-foot">Активные, отменено: '+cancelled+'</div></div>'+
