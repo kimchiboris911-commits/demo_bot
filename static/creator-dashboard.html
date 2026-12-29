@@ -1,0 +1,1373 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111d31">
+  <title>BookingOS — кабинет эксперта</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="/static/vendor/liquid-glass.css?v=1.0.2">
+  <script src="/static/vendor/liquid-glass.js?v=1.0.2" defer></script>
+  <script src="/static/vendor/bookingos-liquid-glass-init.js?v=1" defer></script>
+  <style>
+    :root{--ink:#17243a;--muted:#758198;--line:#e7ebf1;--bg:#f4f6fa;--nav:#111d31;--blue:#356cf6;--blue2:#eaf0ff;--green:#179a69;--red:#d6525a;--amber:#b77815;--white:#fff;--shadow:0 12px 35px rgba(27,45,79,.07)}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",sans-serif;font-size:14px}button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit}
+    .hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#92a0b6}
+    .brand{display:flex;align-items:center;gap:11px;font-family:Manrope,sans-serif;font-weight:800;font-size:18px;letter-spacing:-.04em}.brand-mark{width:37px;height:37px;border-radius:12px;background:linear-gradient(145deg,#5b8bff,#3265ef);display:grid;place-items:center;color:#fff;font-size:17px;box-shadow:0 7px 17px #356cf644}
+    .btn{border:0;border-radius:11px;padding:11px 15px;font-weight:700;transition:.18s;display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn-primary{background:var(--blue);color:#fff;box-shadow:0 7px 17px #356cf62c}.btn-primary:hover{background:#2457dc;transform:translateY(-1px)}.btn-light{background:#edf1f8;color:#35445d}.btn-light:hover{background:#e2e8f2}.btn-danger{background:#fff0f0;color:#bd4048}.btn-quiet{background:transparent;color:#5d6b81}.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}.field{display:grid;gap:7px;margin:12px 0}.field label,.field-label{font-size:12px;font-weight:700;color:#5d6a80}.input,.field input,.field textarea,.field select{width:100%;border:1px solid #dfe5ed;background:#fff;border-radius:10px;padding:12px 13px;color:var(--ink);outline:none;transition:.15s}.input:focus,.field input:focus,.field textarea:focus,.field select:focus{border-color:#81a2ff;box-shadow:0 0 0 3px #356cf616}.field textarea{min-height:84px;resize:vertical}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.stack{display:grid;gap:12px}.auth-page{min-height:100vh;display:grid;grid-template-columns:1.04fr .96fr;background:#f7f9fc}.auth-art{background:radial-gradient(circle at 15% 15%,#2d4d7d 0,transparent 34%),linear-gradient(145deg,#101d32,#1d3151 70%,#1d4571);padding:56px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden}.auth-art:after{content:"";position:absolute;width:480px;height:480px;border:1px solid #ffffff18;border-radius:50%;right:-170px;bottom:-170px;box-shadow:0 0 0 50px #ffffff08,0 0 0 100px #ffffff05}.art-copy{position:relative;z-index:1;max-width:560px;margin:auto 0}.art-copy h1{font:800 clamp(38px,5vw,64px)/1.07 Manrope,sans-serif;letter-spacing:-.06em;margin:20px 0}.art-copy p{font-size:17px;line-height:1.7;color:#c1cee0;max-width:500px}.art-kpis{display:flex;gap:32px;margin-top:40px}.art-kpis strong{display:block;font:800 26px Manrope}.art-kpis span{font-size:12px;color:#aab8cf}.auth-content{display:grid;place-items:center;padding:32px}.auth-card{width:min(440px,100%);background:#fff;border:1px solid #e8edf4;border-radius:22px;padding:34px;box-shadow:var(--shadow)}.auth-card h2{font:800 27px Manrope;letter-spacing:-.04em;margin:22px 0 5px}.auth-card>p{margin:0 0 22px;color:var(--muted);line-height:1.6}.switcher{display:flex;background:#f1f4f8;border-radius:11px;padding:4px;gap:4px}.switcher button{flex:1;background:transparent;border:0;padding:9px;border-radius:8px;color:#7a8799;font-weight:700}.switcher button.active{background:#fff;color:var(--ink);box-shadow:0 2px 6px #0e23410c}.notice{padding:12px 14px;background:#f0f5ff;border:1px solid #e1eaff;border-radius:11px;color:#526486;line-height:1.5;font-size:12px;margin:14px 0}.error{padding:11px 13px;background:#fff1f1;color:#b43e48;border-radius:10px;font-size:13px;margin:12px 0}.success{padding:11px 13px;background:#edfaf4;color:#137a52;border-radius:10px;font-size:13px;margin:12px 0}
+    .app-shell{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}.sidebar{background:var(--nav);color:#d8e0ec;padding:24px 16px;display:flex;flex-direction:column;min-height:100vh}.sidebar .brand{padding:0 9px 28px;color:#fff}.sidebar .brand-mark{background:linear-gradient(145deg,#6b91ff,#3868ed)}.side-label{padding:0 11px;margin:12px 0 8px;color:#73839c;font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}.nav{display:grid;gap:5px}.nav button{background:transparent;border:0;border-radius:10px;color:#aebbd0;text-align:left;padding:11px 12px;display:flex;align-items:center;gap:12px;font-weight:600}.nav button:hover{background:#ffffff0b;color:#fff}.nav button.active{background:#2d4161;color:#fff;box-shadow:inset 3px 0 #6d91ff}.nav-ico{width:20px;text-align:center;font-size:16px}.side-bottom{margin-top:auto;border-top:1px solid #ffffff15;padding:17px 7px 0}.user-line{display:flex;align-items:center;gap:10px}.avatar{width:34px;height:34px;border-radius:50%;background:#344a6d;color:#fff;display:grid;place-items:center;font-weight:800}.user-meta{min-width:0;flex:1}.user-meta strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.user-meta span{font-size:11px;color:#8e9db5}.side-logout{background:transparent;color:#9dabc0;border:0;padding:8px 0;font-size:12px}
+    .main{min-width:0}.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;position:sticky;top:0;z-index:10}.top-left{display:flex;align-items:center;gap:14px}.topbar h1{font:800 19px Manrope;margin:0;letter-spacing:-.03em}.topbar .subline{font-size:11px;color:#8b96a8;margin-top:3px}.business-select{min-width:170px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:9px 31px 9px 11px;color:#314159;font-size:12px;font-weight:700}.content{max-width:1440px;margin:0 auto;padding:29px 34px 50px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:23px}.page-head h2{font:800 25px Manrope;margin:0;letter-spacing:-.04em}.page-head p{margin:6px 0 0;color:var(--muted);font-size:13px}.grid-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:21px}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:19px;box-shadow:0 3px 10px #1c31520a}.stat-card .stat-top{display:flex;justify-content:space-between;align-items:center;color:#78869b;font-size:12px;font-weight:600}.stat-icon{width:34px;height:34px;background:#edf2ff;border-radius:10px;display:grid;place-items:center;color:#456fe0;font-size:16px}.stat-value{font:800 29px Manrope;letter-spacing:-.05em;margin:13px 0 2px}.stat-foot{font-size:11px;color:#8c97a8}.layout-two{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.8fr);gap:17px}.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.card-head h3{margin:0;font:800 15px Manrope;letter-spacing:-.02em}.text-link{color:var(--blue);background:transparent;border:0;font-size:12px;font-weight:700}.booking-mini{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #eff2f6}.booking-mini:first-of-type{border-top:0}.time-box{background:#f1f5ff;border-radius:9px;padding:9px 5px;text-align:center;color:#315ec9;font-weight:800;font-size:12px}.booking-mini strong{display:block;font-size:13px}.booking-mini small{display:block;color:#8792a4;margin-top:4px;font-size:11px}.pill{display:inline-flex;align-items:center;gap:5px;border-radius:30px;padding:5px 9px;font-size:10px;font-weight:800;white-space:nowrap}.pill-green{background:#eaf8f1;color:#188259}.pill-red{background:#fff0f0;color:#c54d55}.pill-blue{background:#edf2ff;color:#4569c6}.pill-gray{background:#eef1f5;color:#768297}.chart-bars{height:152px;display:flex;align-items:flex-end;gap:12px;padding:13px 4px 0}.bar-wrap{flex:1;display:grid;gap:8px;justify-items:center;height:100%;align-content:end}.bar{width:min(30px,75%);background:linear-gradient(180deg,#7197ff,#386df1);border-radius:7px 7px 3px 3px;min-height:4px}.bar-label{font-size:10px;color:#8d98aa}.empty{padding:27px 14px;text-align:center;color:#8793a7;font-size:12px}.empty b{display:block;color:#52617a;font-size:14px;margin-bottom:5px}
+    .table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;min-width:690px}.table th{text-align:left;color:#8792a5;font-size:10px;letter-spacing:.09em;text-transform:uppercase;font-weight:800;padding:11px 12px;border-bottom:1px solid var(--line)}.table td{padding:14px 12px;border-bottom:1px solid #eff2f6;font-size:12px;vertical-align:middle}.table tr:last-child td{border-bottom:0}.table strong{font-size:12px}.table small{display:block;color:#8d98a9;margin-top:3px}.status-select{border:1px solid #e5e9ef;border-radius:8px;background:#fff;padding:6px 8px;font-size:11px;font-weight:700;color:#536078}.search{max-width:300px;width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;outline:none}.service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.service-item{display:flex;align-items:center;gap:13px}.service-icon{width:42px;height:42px;border-radius:12px;background:#eef3ff;display:grid;place-items:center;font-size:19px}.service-info{flex:1;min-width:0}.service-info strong{display:block;font-size:13px}.service-info small{color:#8a95a7;font-size:11px}.icon-btn{width:32px;height:32px;border:1px solid #e8edf3;border-radius:9px;background:#fff;color:#718096}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px}.day-check{position:relative}.day-check input{position:absolute;opacity:0}.day-check span{display:grid;place-items:center;padding:11px 3px;border:1px solid #e2e7ef;border-radius:9px;color:#738097;font-size:11px;font-weight:700;cursor:pointer}.day-check input:checked+span{background:#edf2ff;border-color:#94adff;color:#355fd1}.code-box{background:#111d31;color:#fff;border-radius:12px;padding:16px;margin-top:14px}.code-value{font:800 21px Manrope;letter-spacing:.14em;margin:8px 0}.link-row{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fafbfc}.link-row code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:11px;color:#50617b}.toast{position:fixed;right:22px;bottom:22px;background:#15243b;color:#fff;padding:13px 17px;border-radius:11px;box-shadow:var(--shadow);z-index:50;max-width:360px;font-size:13px}.loading{padding:60px;text-align:center;color:#8b96a8}
+    @media(max-width:1100px){.grid-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.app-shell{grid-template-columns:218px minmax(0,1fr)}.content{padding:24px}.topbar{padding:0 24px}}
+    @media(max-width:760px){.auth-page{grid-template-columns:1fr}.auth-art{display:none}.auth-content{min-height:100vh;padding:18px}.auth-card{padding:25px}.app-shell{display:block}.sidebar{min-height:auto;padding:10px 13px;position:sticky;top:0;z-index:20}.sidebar .brand{padding:0 4px 10px;font-size:16px}.sidebar .brand-mark{width:32px;height:32px}.side-label,.side-bottom{display:none}.nav{display:flex;overflow:auto;gap:5px}.nav button{padding:9px 10px;font-size:11px;white-space:nowrap}.nav-ico{display:none}.topbar{height:65px;padding:0 15px}.topbar h1{font-size:16px}.topbar .subline{display:none}.business-select{max-width:150px;min-width:110px}.content{padding:20px 14px 42px}.grid-stats{gap:9px}.card{padding:15px}.stat-value{font-size:24px}.layout-two{grid-template-columns:1fr}.service-grid{grid-template-columns:1fr}.page-head{align-items:flex-start;flex-direction:column}.page-head h2{font-size:22px}.form-grid{grid-template-columns:1fr}.days{gap:4px}.day-check span{font-size:10px;padding:10px 1px}.art-kpis{gap:16px}.auth-card h2{font-size:24px}}
+  
+    /* BookingOS visual refresh — presentation only; existing markup and behavior stay intact. */
+    :root{
+      --ink:#17243a;--muted:#758198;--line:#e7edf5;--bg:#f4f7fc;--nav:#111d31;
+      --blue:#416ff4;--blue2:#edf2ff;--green:#15966a;--red:#d6525a;--amber:#b77815;
+      --white:#fff;--shadow:0 16px 42px rgba(27,45,79,.075);
+    }
+    html{scroll-behavior:smooth}
+    body{
+      background:
+        radial-gradient(900px 520px at 95% -8%,rgba(90,132,255,.09),transparent 58%),
+        radial-gradient(700px 420px at -12% 35%,rgba(115,170,220,.07),transparent 60%),
+        var(--bg);
+      color:#19283f;
+      letter-spacing:-.006em;
+    }
+    button,input,textarea,select{font-family:"DM Sans",sans-serif}
+    button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+      outline:3px solid rgba(65,111,244,.24);outline-offset:2px
+    }
+    .brand{gap:12px;letter-spacing:-.045em}
+    .brand-mark{
+      width:40px;height:40px;border-radius:14px;
+      background:linear-gradient(145deg,#79a0ff 0%,#416ff4 58%,#3159d4 100%);
+      box-shadow:0 8px 20px rgba(65,111,244,.28),inset 0 1px 0 rgba(255,255,255,.32)
+    }
+    .btn{border-radius:12px;min-height:40px;letter-spacing:-.01em}
+    .btn-primary{
+      background:linear-gradient(135deg,#5884ff,#3c68ed);
+      box-shadow:0 8px 18px rgba(65,111,244,.22),inset 0 1px 0 rgba(255,255,255,.2)
+    }
+    .btn-primary:hover{background:linear-gradient(135deg,#4775f5,#315bdc);box-shadow:0 10px 22px rgba(65,111,244,.28)}
+    .btn-light{background:#f1f4fa;color:#43536d;border:1px solid #e8edf5}
+    .btn-light:hover{background:#e9eef8}
+    .btn-quiet:hover{background:#f1f4fa}
+    .field{gap:8px;margin:14px 0}
+    .field label,.field-label{color:#53627b;font-size:12px;letter-spacing:.01em}
+    .input,.field input,.field textarea,.field select,.search{
+      border-color:#e1e8f1;border-radius:12px;background:#fbfcfe;
+      box-shadow:inset 0 1px 2px rgba(25,40,63,.025);
+      transition:border-color .18s,box-shadow .18s,background .18s
+    }
+    .input:focus,.field input:focus,.field textarea:focus,.field select:focus,.search:focus{
+      border-color:#8ba8ff;background:#fff;box-shadow:0 0 0 4px rgba(65,111,244,.10)
+    }
+    .auth-page{
+      background:
+        radial-gradient(ellipse at 85% 15%,rgba(90,132,255,.10),transparent 34%),
+        linear-gradient(135deg,#f8faff,#f1f5fb)
+    }
+    .auth-art{
+      background:
+        radial-gradient(circle at 18% 18%,rgba(93,143,255,.36),transparent 31%),
+        radial-gradient(circle at 88% 82%,rgba(58,126,194,.24),transparent 34%),
+        linear-gradient(145deg,#101d32 0%,#172b49 52%,#21466d 100%);
+      padding:clamp(34px,5vw,68px);
+    }
+    .auth-art:before{
+      content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;
+      background-image:linear-gradient(rgba(255,255,255,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.10) 1px,transparent 1px);
+      background-size:54px 54px;mask-image:linear-gradient(135deg,#000,transparent 72%)
+    }
+    .auth-art:after{border-color:#ffffff20;box-shadow:0 0 0 48px #ffffff08,0 0 0 96px #ffffff05,0 0 0 144px #ffffff03}
+    .art-copy h1{line-height:1.04;letter-spacing:-.065em}
+    .art-copy p{color:#c6d3e6;max-width:470px}
+    .art-kpis{gap:36px}
+    .art-kpis strong{letter-spacing:-.05em}
+    .auth-content{padding:clamp(20px,4vw,48px)}
+    .auth-card{
+      width:min(460px,100%);padding:clamp(26px,3vw,38px);
+      border:1px solid rgba(224,232,244,.92);border-radius:24px;
+      box-shadow:0 24px 70px rgba(28,48,82,.10),0 3px 10px rgba(28,48,82,.03)
+    }
+    .auth-card h2{font-size:29px;letter-spacing:-.055em;margin-top:25px}
+    .auth-card>p{line-height:1.7;color:#78869b}
+    .notice{background:#f3f6ff;border-color:#e4ebff;border-radius:13px;color:#526486;line-height:1.65}
+    .auth-card .notice a{color:#3769eb;font-weight:800;text-decoration:none}
+    .auth-card .notice a:hover{text-decoration:underline}
+    .auth-card .field input{background:#f9fbff;font-size:18px}
+    .auth-card .btn-primary{min-height:48px}
+    .app-shell{grid-template-columns:258px minmax(0,1fr);background:transparent}
+    .sidebar{
+      background:
+        radial-gradient(circle at 5% 0%,rgba(94,135,220,.22),transparent 30%),
+        linear-gradient(180deg,#14233b 0%,#101d31 55%,#111d31 100%);
+      padding:25px 17px 19px;
+      box-shadow:10px 0 35px rgba(20,35,59,.055);
+      position:relative;z-index:11
+    }
+    .sidebar .brand{padding:0 9px 31px}
+    .sidebar .brand-mark{box-shadow:0 7px 18px rgba(63,110,239,.28)}
+    .side-label{color:#8292ad;font-size:9px;letter-spacing:.17em;margin:10px 0 11px}
+    .nav{gap:6px}
+    .nav button{
+      min-height:44px;padding:11px 13px;border-radius:12px;color:#afbdd2;
+      transition:background .18s,color .18s,transform .18s
+    }
+    .nav button:hover{background:rgba(255,255,255,.075);color:#fff;transform:translateX(2px)}
+    .nav button.active{
+      background:linear-gradient(100deg,rgba(83,126,230,.30),rgba(83,126,230,.12));
+      color:#fff;box-shadow:inset 3px 0 #83a4ff,0 5px 16px rgba(0,0,0,.08)
+    }
+    .nav button.active .nav-ico{color:#9db7ff}
+    .nav-ico{font-size:17px;color:#8798b4}
+    .side-bottom{border-top-color:rgba(255,255,255,.11);padding:19px 8px 0}
+    .avatar{background:linear-gradient(145deg,#5878bb,#344f80);box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+    .user-meta strong{font-size:12px}
+    .side-logout{margin-top:7px;color:#aab8cd;transition:color .15s}
+    .side-logout:hover{color:#fff}
+    .main{min-width:0}
+    .topbar{
+      height:80px;padding:0 clamp(20px,3vw,42px);
+      background:rgba(255,255,255,.88);backdrop-filter:blur(16px);
+      border-bottom:1px solid rgba(224,231,241,.85);
+      box-shadow:0 5px 20px rgba(22,39,67,.025)
+    }
+    .topbar h1{font-size:20px;letter-spacing:-.045em}
+    .topbar .subline{color:#929eb1;font-size:11px}
+    .business-select{border-color:#e5eaf2;background:#fbfcfe;border-radius:11px;min-height:39px}
+    .content{max-width:1500px;padding:34px clamp(20px,3vw,42px) 58px}
+    .page-head{margin-bottom:25px;align-items:center}
+    .page-head .eyebrow{color:#8093b3;font-size:9px;letter-spacing:.17em;margin-bottom:9px}
+    .page-head h2{font-size:29px;letter-spacing:-.06em;color:#182840}
+    .page-head p{font-size:13px;color:#8290a5;line-height:1.6}
+    .grid-stats{gap:16px;margin-bottom:23px}
+    .card{
+      border:1px solid rgba(226,233,243,.95);border-radius:18px;padding:21px;
+      background:rgba(255,255,255,.96);
+      box-shadow:0 7px 24px rgba(25,45,77,.035),0 1px 2px rgba(25,45,77,.025);
+      transition:box-shadow .2s,border-color .2s,transform .2s
+    }
+    .card:hover{border-color:#dbe5f3;box-shadow:0 12px 30px rgba(25,45,77,.065)}
+    .stat-card{position:relative;overflow:hidden;min-height:145px}
+    .stat-card:after{
+      content:"";position:absolute;width:106px;height:106px;border-radius:50%;
+      right:-44px;bottom:-55px;background:linear-gradient(135deg,rgba(96,139,255,.10),rgba(96,139,255,.015));
+      pointer-events:none
+    }
+    .stat-card .stat-top{color:#74839a;font-size:12px}
+    .stat-icon{width:37px;height:37px;border-radius:12px;background:linear-gradient(145deg,#f0f4ff,#e9efff);color:#4d73e7}
+    .stat-value{font-size:32px;color:#182943;margin:15px 0 3px;letter-spacing:-.065em}
+    .stat-foot{color:#929eb0;font-size:11px}
+    .layout-two{gap:18px}
+    .card-head{margin-bottom:17px}
+    .card-head h3{font-size:15px;letter-spacing:-.035em;color:#263751}
+    .text-link{color:#426df0}
+    .booking-mini{padding:14px 1px;border-color:#f0f3f8;grid-template-columns:60px minmax(0,1fr) auto}
+    .booking-mini strong{font-size:13px;color:#293a55}
+    .booking-mini small{color:#8e9bb0}
+    .time-box{border:1px solid #e7edff;background:#f3f6ff;color:#4167d5;border-radius:10px;padding:10px 5px}
+    .chart-bars{height:166px;gap:14px;padding-top:17px}
+    .bar{background:linear-gradient(180deg,#86a5ff 0%,#416ff4 100%);border-radius:8px 8px 4px 4px;box-shadow:0 4px 10px rgba(65,111,244,.12)}
+    .bar-label{font-size:10px;color:#8d9ab0}
+    .empty{padding:34px 16px;color:#8996aa;line-height:1.6}
+    .empty b{font-size:14px;color:#53647e}
+    .table-wrap{border-radius:12px}
+    .table{border-collapse:separate;border-spacing:0;min-width:690px}
+    .table th{padding:13px 14px;background:#f8faff;color:#8290a6;border-bottom:1px solid #e9eef6;font-size:9px;letter-spacing:.12em}
+    .table th:first-child{border-radius:10px 0 0 0}
+    .table th:last-child{border-radius:0 10px 0 0}
+    .table td{padding:15px 14px;border-bottom:1px solid #f0f3f8;color:#53627b}
+    .table tbody tr{transition:background .15s}
+    .table tbody tr:hover{background:#fafcff}
+    .table strong{color:#273852}
+    .table small{color:#94a0b2}
+    .status-select{border-color:#e5eaf2;border-radius:9px;background:#fbfcff;padding:8px 10px}
+    .search{max-width:330px;min-height:39px;background:#fbfcff;padding:10px 13px}
+    .service-grid{gap:15px}
+    .service-item{
+      border:1px solid #edf1f7;background:#fbfcff;border-radius:14px;
+      padding:13px;transition:border-color .18s,background .18s
+    }
+    .service-item:hover{background:#fff;border-color:#dfe7f5}
+    .service-icon{width:45px;height:45px;border-radius:14px;background:#edf2ff;color:#4b70e3}
+    .service-info strong{color:#2c3c56}
+    .service-info small{color:#8997ab}
+    .icon-btn{width:34px;height:34px;border-radius:10px;background:#fff;border-color:#e8edf5;transition:.15s}
+    .icon-btn:hover{color:#3f69e8;border-color:#ccd9ff;background:#f4f7ff}
+    .days{gap:9px}
+    .day-check span{border-color:#e4eaf3;background:#fbfcff;border-radius:10px;padding:12px 3px;transition:.15s}
+    .day-check span:hover{border-color:#bdccf7}
+    .day-check input:checked+span{background:#edf2ff;border-color:#91aaff;color:#365fd5}
+    .link-row{border-color:#e7edf5;border-radius:12px;background:#f9fbff;padding:10px 11px}
+    .link-row code{color:#4b5e7b}
+    .pill{padding:6px 10px;font-size:10px;letter-spacing:.01em}
+    .pill-blue{background:#edf2ff;color:#4569c6}
+    .pill-green{background:#eaf8f1;color:#188259}
+    .pill-red{background:#fff0f0;color:#c54d55}
+    .pill-gray{background:#f0f3f7;color:#748198}
+    .notice{border-radius:12px}
+    .code-box{border:1px solid rgba(255,255,255,.08);background:linear-gradient(135deg,#172943,#101d31);border-radius:15px}
+    .toast{border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:14px 18px;box-shadow:0 18px 44px rgba(15,29,49,.20)}
+    .loading{color:#8492a8}
+    @media(max-width:1100px){
+      .app-shell{grid-template-columns:224px minmax(0,1fr)}
+      .content{padding:28px 24px 48px}
+      .topbar{padding:0 24px}
+      .card{padding:18px}
+    }
+    @media(max-width:760px){
+      body{background:#f4f7fc}
+      .app-shell{display:block}
+      .sidebar{
+        min-height:auto;padding:10px 13px 11px;position:sticky;top:0;z-index:20;
+        background:linear-gradient(105deg,#14233b,#172b49);box-shadow:0 8px 24px rgba(16,29,49,.18)
+      }
+      .sidebar .brand{padding:0 4px 9px;font-size:16px}
+      .sidebar .brand-mark{width:32px;height:32px;border-radius:11px}
+      .nav{gap:5px;padding-bottom:1px}
+      .nav button{min-height:36px;padding:8px 11px;border-radius:10px;font-size:11px}
+      .nav button.active{box-shadow:inset 0 -2px #83a4ff;background:rgba(105,144,238,.20)}
+      .nav button:hover{transform:none}
+      .topbar{height:66px;padding:0 14px;gap:8px}
+      .topbar h1{font-size:16px;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .topbar .row{gap:6px}
+      .business-select{max-width:138px;min-width:94px;padding:8px 24px 8px 9px;font-size:11px}
+      .topbar .btn{min-width:36px;padding:8px 10px}
+      .content{padding:21px 14px 40px}
+      .page-head{gap:12px;margin-bottom:19px}
+      .page-head h2{font-size:24px}
+      .page-head p{font-size:12px}
+      .grid-stats{gap:10px;margin-bottom:16px}
+      .stat-card{min-height:128px;padding:14px}
+      .stat-value{font-size:26px;margin:11px 0 2px}
+      .stat-icon{width:32px;height:32px}
+      .card{padding:15px;border-radius:15px}
+      .layout-two{gap:13px}
+      .card-head{gap:10px;align-items:flex-start}
+      .card-head h3{font-size:14px}
+      .booking-mini{grid-template-columns:52px minmax(0,1fr) auto;gap:9px}
+      .booking-mini .pill{font-size:9px;padding:5px 7px}
+      .chart-bars{height:145px;gap:8px}
+      .table-wrap{margin:0 -2px}
+      .search{max-width:100%;min-width:0;width:58%}
+      .service-item{gap:9px;padding:11px}
+      .form-grid{gap:8px}
+      .days{gap:4px}
+      .day-check span{font-size:10px;padding:10px 1px}
+      .link-row{align-items:stretch;flex-wrap:wrap}
+      .link-row code{width:100%;flex-basis:100%}
+      .link-row .btn{width:100%}
+      .auth-content{padding:18px}
+      .auth-card{padding:25px 21px;border-radius:20px}
+      .auth-card h2{font-size:25px}
+      .art-kpis{gap:16px}
+    }
+    @media(max-width:380px){
+      .grid-stats{grid-template-columns:1fr 1fr}
+      .stat-card{padding:12px}
+      .stat-top{font-size:11px!important}
+      .stat-value{font-size:24px}
+      .topbar h1{max-width:38vw}
+      .business-select{max-width:118px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+    }
+
+    /* BookingOS: premium deep-blue / aqua direction inspired by the supplied reference.
+       The dashboard and auth flows retain their existing IDs and JavaScript behavior. */
+    :root{
+      --ink:#153248;--muted:#758b98;--line:#dcebf0;--bg:#f2f8fa;--nav:#082a40;
+      --blue:#13aebc;--blue2:#e2f7f8;--green:#149477;--red:#cf5964;--amber:#b77815;
+      --white:#fff;--shadow:0 16px 42px rgba(8,42,64,.08)
+    }
+    body{background:#f1f8fa;color:#153248;font-family:"DM Sans",sans-serif}
+    .brand-mark{background:linear-gradient(145deg,#9af0e8,#26b9bf 55%,#0b849c);color:#082d43;box-shadow:0 8px 20px rgba(31,184,190,.25)}
+    .btn-primary{background:linear-gradient(135deg,#29c9ca,#0e9fb7);color:#062d43;box-shadow:0 8px 18px rgba(17,174,188,.22)}
+    .btn-primary:hover{background:linear-gradient(135deg,#56d8d1,#12a8bf);box-shadow:0 10px 24px rgba(17,174,188,.28)}
+    .btn-light{background:#edf7f8;color:#28495a;border:1px solid #dcecef}
+    .btn-light:hover{background:#e2f2f4}
+    .input,.field input,.field textarea,.field select,.search{border-color:#dbe9ed;background:#fbfeff;border-radius:12px}
+    .input:focus,.field input:focus,.field textarea:focus,.field select:focus,.search:focus{border-color:#70cbd0;box-shadow:0 0 0 4px rgba(19,174,188,.11)}
+    .auth-page:not(.landing-page){background:linear-gradient(135deg,#f3fafb,#eaf5f7)}
+    .app-shell{grid-template-columns:258px minmax(0,1fr);background:#f2f8fa}
+    .sidebar{
+      background:
+        radial-gradient(ellipse at 2% 0%,rgba(61,188,192,.18),transparent 30%),
+        linear-gradient(180deg,#0b3048 0%,#08283e 58%,#071f33 100%);
+      box-shadow:10px 0 35px rgba(7,31,51,.08)
+    }
+    .sidebar .brand-mark{background:linear-gradient(145deg,#a4f3ea,#26bdc2 55%,#0f8297);color:#073049}
+    .nav button{color:#b4cad3}
+    .nav button:hover{background:rgba(255,255,255,.075);color:#fff}
+    .nav button.active{background:linear-gradient(100deg,rgba(43,194,197,.25),rgba(43,194,197,.09));box-shadow:inset 3px 0 #75e1d8,0 5px 16px rgba(0,0,0,.08)}
+    .nav button.active .nav-ico,.nav-ico{color:#8ed7d8}
+    .side-label{color:#7fa8b4}
+    .topbar{background:rgba(255,255,255,.92);border-bottom-color:#dfedf0;box-shadow:0 5px 20px rgba(8,42,64,.025)}
+    .topbar h1{color:#16364b}
+    .business-select{border-color:#dcebef;background:#fbfeff}
+    .content{max-width:1500px}
+    .page-head h2{color:#15364b}
+    .page-head .eyebrow{color:#4b9da7}
+    .card{border-color:#dfedf0;background:rgba(255,255,255,.97);box-shadow:0 7px 24px rgba(8,42,64,.035),0 1px 2px rgba(8,42,64,.025)}
+    .card:hover{border-color:#cae3e7;box-shadow:0 12px 30px rgba(8,42,64,.065)}
+    .stat-card:after{background:linear-gradient(135deg,rgba(39,194,193,.12),rgba(39,194,193,.015))}
+    .stat-icon,.service-icon{background:linear-gradient(145deg,#e7fafa,#dcf3f4);color:#168d9e}
+    .stat-value{color:#13364b}
+    .time-box{border:1px solid #d6eff0;background:#ebf9f9;color:#168d9e}
+    .bar{background:linear-gradient(180deg,#78ded6 0%,#11a9b5 100%);box-shadow:0 4px 10px rgba(19,174,188,.12)}
+    .pill-blue{background:#e3f7f8;color:#16899a}
+    .pill-green{background:#e9f8f2;color:#188259}
+    .table th{background:#f5fbfc;color:#72909b;border-bottom-color:#e4f0f2}
+    .table td{border-bottom-color:#edf4f5;color:#536d79}
+    .table strong{color:#234457}
+    .table tbody tr:hover{background:#f8fcfd}
+    .status-select{border-color:#dcebef;background:#fbfeff}
+    .service-item{border-color:#e6f0f2;background:#fbfeff}
+    .service-item:hover{border-color:#cfe8e9}
+    .icon-btn:hover{color:#148e9c;border-color:#b9e2e4;background:#f0fbfb}
+    .day-check span{border-color:#dcebef;background:#fbfeff}
+    .day-check input:checked+span{background:#e4f8f8;border-color:#79cdd0;color:#168d9c}
+    .link-row{border-color:#dcecef;background:#f7fcfd}
+    .link-row code{color:#426372}
+    .toast{background:#082a40;border:1px solid rgba(255,255,255,.12)}
+    .notice{background:#eff9fa;border-color:#d9eff0;color:#52727e}
+    .code-box{background:linear-gradient(135deg,#0d3a52,#08263b)}
+    
+    /* Landing page */
+    .landing-page.auth-page{
+      display:grid;grid-template-columns:minmax(0,1.04fr) minmax(420px,.96fr);
+      grid-template-rows:76px minmax(610px,auto) auto auto;
+      min-height:100vh;background:#f4fafb
+    }
+    .landing-nav{
+      grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:space-between;
+      gap:22px;padding:0 clamp(22px,5.2vw,78px);background:#082b42;color:#fff;
+      border-bottom:1px solid rgba(255,255,255,.09);position:relative;z-index:3
+    }
+    .landing-nav .brand{color:#fff;font-size:19px}
+    .landing-nav .brand-mark{width:38px;height:38px;border-radius:13px}
+    .landing-menu{display:flex;align-items:center;gap:clamp(18px,3vw,42px);margin-left:auto;margin-right:20px}
+    .landing-menu a{color:#c3d9e1;text-decoration:none;font-size:12px;font-weight:600;transition:color .18s}
+    .landing-menu a:hover{color:#8de9e1}
+    .landing-nav-cta,.hero-primary,.how-cta{
+      display:inline-flex;align-items:center;justify-content:center;gap:15px;text-decoration:none;
+      border-radius:999px;background:linear-gradient(135deg,#a1f2e7,#58d3d0);
+      color:#073149;font-size:12px;font-weight:800;padding:12px 18px;
+      box-shadow:0 7px 18px rgba(49,205,199,.18);transition:transform .18s,box-shadow .18s
+    }
+    .landing-nav-cta:hover,.hero-primary:hover,.how-cta:hover{transform:translateY(-2px);box-shadow:0 11px 24px rgba(49,205,199,.25)}
+    .landing-nav-cta span,.hero-primary span,.how-cta span{font-size:17px;line-height:10px}
+    .landing-page .auth-art{
+      grid-column:1;grid-row:2;min-height:610px;padding:clamp(42px,5.2vw,76px);
+      display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;
+      background:
+        radial-gradient(ellipse at 78% 27%,rgba(46,189,193,.26),transparent 32%),
+        radial-gradient(ellipse at 10% 100%,rgba(38,110,139,.42),transparent 55%),
+        linear-gradient(140deg,#08263c 0%,#073c59 58%,#0b5365 100%);
+      color:#fff
+    }
+    .landing-page .auth-art:before{
+      content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+      background:
+        radial-gradient(circle at 76% 34%,rgba(141,239,229,.13),transparent 2px),
+        radial-gradient(ellipse at 70% 80%,rgba(70,206,201,.12),transparent 34%),
+        linear-gradient(115deg,transparent 0 54%,rgba(255,255,255,.035) 54.2%,transparent 54.5%),
+        linear-gradient(25deg,transparent 0 70%,rgba(255,255,255,.035) 70.2%,transparent 70.5%);
+    }
+    .landing-page .auth-art:after{
+      content:"";position:absolute;left:0;right:0;bottom:0;height:35%;z-index:0;pointer-events:none;
+      opacity:.65;clip-path:polygon(0 61%,12% 35%,22% 55%,39% 11%,55% 61%,72% 25%,86% 54%,100% 20%,100% 100%,0 100%);
+      background:linear-gradient(180deg,rgba(26,107,132,.35),rgba(3,28,46,.9))
+    }
+    .art-copy{position:relative;z-index:2;max-width:610px;margin:0}
+    .art-copy .eyebrow{color:#b2e9e6;display:flex;align-items:center;gap:9px;letter-spacing:.17em;font-size:9px}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:#75e5d7;box-shadow:0 0 12px #75e5d7}
+    .art-copy h1{font:800 clamp(42px,5vw,68px)/1.02 Manrope,sans-serif;letter-spacing:-.07em;margin:23px 0 18px;color:#fff}
+    .art-copy h1 span{color:#8ce4df}
+    .art-copy p{font-size:15px;line-height:1.75;color:#c1d9e0;max-width:490px}
+    .hero-actions{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-top:27px}
+    .hero-primary{padding:14px 20px}
+    .hero-secondary{display:inline-flex;align-items:center;gap:10px;padding:13px 17px;border:1px solid rgba(180,230,232,.28);border-radius:999px;color:#d9eeee;text-decoration:none;font-size:12px;font-weight:700;transition:.18s}
+    .hero-secondary:hover{background:rgba(255,255,255,.08);border-color:rgba(180,230,232,.52)}
+    .art-kpis{gap:0;margin-top:40px;padding-top:22px;border-top:1px solid rgba(193,225,230,.18);max-width:520px}
+    .art-kpis>div{padding-right:22px;margin-right:22px;border-right:1px solid rgba(193,225,230,.18)}
+    .art-kpis>div:last-child{border:0;margin-right:0}
+    .art-kpis strong{font:800 21px Manrope;color:#f4ffff}
+    .art-kpis span{display:block;color:#abc8d0;font-size:10px;margin-top:4px;line-height:1.35}
+    .hero-footnote{position:relative;z-index:2;color:#789eac;font-size:9px;line-height:1.4;margin-top:14px;max-width:500px}
+    .hero-orbit{position:absolute;border:1px solid rgba(142,231,225,.12);border-radius:50%;pointer-events:none}
+
+    .hero-preview{
+      position:absolute;z-index:2;right:clamp(22px,3vw,48px);bottom:38px;width:min(330px,42%);
+      padding:18px 18px 15px;border:1px solid rgba(185,245,240,.25);border-radius:18px;
+      color:#eaffff;background:linear-gradient(145deg,rgba(170,235,235,.16),rgba(8,45,65,.58));
+      box-shadow:0 20px 48px rgba(0,14,26,.22),inset 0 1px 0 rgba(255,255,255,.12);
+      backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)
+    }
+    .preview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid rgba(200,245,241,.14)}
+    .preview-head>div{display:grid;gap:5px}
+    .preview-kicker{font-size:8px;letter-spacing:.15em;color:#9bd8d7;font-weight:800}
+    .preview-head strong{font:700 12px Manrope;color:#f0ffff}
+    .preview-status{display:flex;align-items:center;gap:5px;font-size:8px;color:#a8e7dc;white-space:nowrap}
+    .preview-status i{width:5px;height:5px;border-radius:50%;background:#76e3cb;box-shadow:0 0 8px #76e3cb}
+    .preview-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:13px 0 5px}
+    .preview-metrics>div{display:grid;gap:4px;padding:10px;border-radius:10px;background:rgba(207,249,245,.075)}
+    .preview-metrics span{color:#afd3d8;font-size:8px}
+    .preview-metrics strong{font:800 21px Manrope;color:#f0ffff}
+    .preview-metrics small{font-size:8px;color:#86b4bd}
+    .preview-chart{height:67px;position:relative;overflow:hidden}
+    .preview-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+    .chart-lines{position:absolute;inset:8px 0;display:flex;flex-direction:column;justify-content:space-between}
+    .chart-lines i{border-top:1px solid rgba(214,246,241,.10)}
+    .preview-bottom{display:flex;justify-content:space-between;gap:5px;padding-top:10px;border-top:1px solid rgba(200,245,241,.13);color:#add5d8;font-size:8px}
+    .art-copy{max-width:60%}
+
+    .orbit-one{width:390px;height:390px;right:-110px;top:80px;box-shadow:0 0 0 35px rgba(142,231,225,.025),0 0 0 70px rgba(142,231,225,.018)}
+    .orbit-two{width:230px;height:230px;right:-32px;top:160px;border-color:rgba(142,231,225,.18)}
+    .mountain-glow{position:absolute;width:420px;height:210px;right:-10px;bottom:0;pointer-events:none;background:radial-gradient(ellipse at 60% 100%,rgba(74,204,192,.25),transparent 65%);z-index:1}
+    .landing-page .auth-content{
+      grid-column:2;grid-row:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:clamp(30px,5vw,70px);gap:18px;position:relative;overflow:hidden;
+      background:linear-gradient(145deg,#0b344b 0%,#082b42 62%,#071f35 100%)
+    }
+    .landing-page .auth-content:before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;border:1px solid rgba(120,226,218,.08);right:-235px;top:-180px;box-shadow:0 0 0 40px rgba(120,226,218,.025),0 0 0 80px rgba(120,226,218,.018)}
+    .landing-page .auth-card{
+      width:min(470px,100%);padding:clamp(27px,3vw,39px);position:relative;z-index:1;
+      background:rgba(249,254,255,.97);border:1px solid rgba(223,244,245,.75);
+      border-radius:24px;box-shadow:0 28px 75px rgba(0,15,28,.24),0 4px 14px rgba(0,15,28,.10)
+    }
+    .auth-card-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:32px}
+    .auth-card-top .brand{font-size:17px;color:#173b50}
+    .auth-card-top .brand-mark{width:34px;height:34px;border-radius:11px}
+    .secure-mark{font-size:9px;color:#4b9697;font-weight:800;letter-spacing:.04em}
+    .auth-card-eyebrow{font-size:9px;font-weight:800;letter-spacing:.15em;color:#57979c;margin-bottom:10px}
+    .landing-page .auth-card h2{font:800 clamp(25px,2.4vw,31px)/1.13 Manrope,sans-serif;letter-spacing:-.055em;color:#16384d;margin:0 0 10px}
+    .landing-page .auth-card>p{font-size:12px;line-height:1.7;color:#718794;margin-bottom:19px}
+    .landing-page .auth-card .notice{
+      position:relative;padding:14px 15px 14px 42px;border-radius:13px;background:#eff8f8;
+      border:1px solid #dceff0;color:#54727e;font-size:11px;line-height:1.8;margin:0 0 18px
+    }
+    .landing-page .auth-card .notice>b{display:block;color:#25495b;margin-bottom:5px;font-size:11px}
+    .landing-page .auth-card .notice>span{display:inline-block;color:#159ca7;font-size:9px;font-weight:800;min-width:24px}
+    .landing-page .auth-card .notice a{color:#0e929f;font-weight:800;text-decoration:none}
+    .landing-page .auth-card .notice a:hover{text-decoration:underline}
+    .landing-page .auth-card .field{margin:0 0 12px;gap:8px}
+    .landing-page .auth-card .field label{font-size:9px;letter-spacing:.13em;color:#5d7a86}
+    .landing-page .auth-card .field input{background:#fff;border:1px solid #d7e8eb;border-radius:12px;padding:14px 13px;color:#12394e}
+    .landing-page .auth-card .btn-primary{min-height:48px;color:#07354a}
+    .auth-caption{display:flex;align-items:flex-start;gap:8px;text-align:left!important;line-height:1.55;color:#84969e!important;font-size:10px;margin-top:17px!important}
+    .lock-symbol{color:#279da5;font-size:13px}
+    .auth-side-note{display:flex;align-items:center;gap:12px;color:#8ab9bf;position:relative;z-index:1;font-size:10px}
+    .auth-side-note i{width:3px;height:3px;border-radius:50%;background:#68cfc9}
+    .landing-features{
+      grid-column:1/-1;grid-row:3;padding:66px clamp(22px,5.2vw,78px) 72px;
+      background:linear-gradient(180deg,#f7fcfd,#edf7f8)
+    }
+    .landing-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:35px;margin:0 auto 28px;max-width:1320px}
+    .landing-section-heading .eyebrow,.landing-how .eyebrow{font-size:9px;letter-spacing:.18em;color:#5e9ba3;font-weight:800;margin-bottom:12px}
+    .landing-section-heading h2,.how-copy h2{font:800 clamp(28px,3.3vw,42px)/1.08 Manrope,sans-serif;letter-spacing:-.06em;color:#15364b;margin:0}
+    .landing-section-heading h2 span{color:#168e9b}
+    .landing-section-heading>p{max-width:390px;color:#7a929d;font-size:12px;line-height:1.8;margin:0 0 3px}
+    .landing-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;max-width:1320px;margin:0 auto}
+    .landing-feature-card{
+      min-height:188px;padding:22px 20px 19px;position:relative;overflow:hidden;
+      border:1px solid #dfedef;border-radius:17px;background:linear-gradient(150deg,#fff,#f3fafb);
+      box-shadow:0 7px 22px rgba(13,69,87,.035);transition:transform .2s,box-shadow .2s,border-color .2s
+    }
+    .landing-feature-card:hover{transform:translateY(-4px);border-color:#bfe4e5;box-shadow:0 14px 28px rgba(13,69,87,.08)}
+    .feature-symbol{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#d9f6f3,#e5f4fa);color:#138b99;font-size:23px;margin-bottom:20px}
+    .landing-feature-card h3{margin:0 0 8px;color:#193e51;font:800 15px Manrope,sans-serif;letter-spacing:-.03em}
+    .landing-feature-card p{margin:0;color:#78909a;font-size:11px;line-height:1.65;max-width:230px}
+    .feature-arrow{position:absolute;right:17px;bottom:15px;width:25px;height:25px;display:grid;place-items:center;border:1px solid #d7eaeb;border-radius:50%;color:#208f99;font-size:13px}
+    .landing-how{
+      grid-column:1/-1;grid-row:4;display:grid;grid-template-columns:1fr 1fr;gap:60px;
+      padding:66px clamp(22px,5.2vw,78px);background:linear-gradient(120deg,#0a2d45,#0c4057 68%,#0a334b);color:#fff
+    }
+    .landing-how .eyebrow{color:#86d9d3}
+    .how-copy h2{color:#f5ffff}
+    .how-copy>p{color:#b3cbd2;max-width:430px;font-size:12px;line-height:1.8;margin:15px 0 24px}
+    .how-cta{padding:12px 18px}
+    .how-steps{display:grid;align-content:center;gap:0}
+    .how-step{display:flex;gap:19px;padding:17px 0;border-bottom:1px solid rgba(206,239,238,.14)}
+    .how-step:last-child{border:0}
+    .how-step>span{font:800 12px Manrope;color:#82ded7;padding-top:2px}
+    .how-step strong{font:800 14px Manrope;color:#f3ffff}
+    .how-step p{margin:5px 0 0;color:#a8c3cc;font-size:11px}
+    .landing-footer{grid-column:1/-1;grid-row:5;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px clamp(22px,5.2vw,78px);background:#f8fcfd;color:#8499a3;font-size:10px}
+    .landing-footer .brand{font-size:15px;color:#183d50}
+    .landing-footer .brand-mark{width:30px;height:30px;border-radius:10px;font-size:14px}
+    .landing-footer a{color:#168e9b;text-decoration:none;font-weight:800}
+    .landing-footer a:hover{text-decoration:underline}
+
+    @media(max-width:1050px){
+      .hero-preview{display:none}
+      .art-copy{max-width:100%}
+
+      .landing-page.auth-page{grid-template-columns:minmax(0,1fr) minmax(380px,.92fr)}
+      .landing-page .auth-art{padding:38px}
+      .art-copy h1{font-size:clamp(39px,5vw,58px)}
+      .landing-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .landing-how{gap:35px}
+    }
+    @media(max-width:760px){
+      .landing-page.auth-page{display:grid;grid-template-columns:1fr;grid-template-rows:64px auto auto auto auto;min-height:100vh}
+      .landing-nav{grid-column:1;grid-row:1;padding:0 16px;gap:10px}
+      .landing-nav .brand{font-size:16px}
+      .landing-nav .brand-mark{width:32px;height:32px}
+      .landing-menu{display:none}
+      .landing-nav-cta{padding:10px 13px;font-size:10px;gap:8px}
+      .landing-page .auth-art{grid-column:1;grid-row:2;min-height:unset;padding:45px 22px 35px}
+      .art-copy h1{font-size:clamp(39px,11vw,56px);margin:18px 0 14px}
+      .art-copy p{font-size:13px;max-width:430px}
+      .hero-actions{margin-top:21px;gap:9px}
+      .hero-primary,.hero-secondary{padding:12px 14px;font-size:10px}
+      .art-kpis{margin-top:28px;padding-top:17px}
+      .art-kpis>div{padding-right:11px;margin-right:11px}
+      .art-kpis strong{font-size:18px}
+      .art-kpis span{font-size:9px}
+      .hero-footnote{font-size:8px}
+      .orbit-one{width:240px;height:240px;right:-135px;top:35px}
+      .orbit-two{width:155px;height:155px;right:-80px;top:80px}
+      .landing-page .auth-content{grid-column:1;grid-row:3;padding:30px 16px 32px;gap:13px}
+      .landing-page .auth-card{padding:25px 20px;border-radius:20px}
+      .auth-card-top{margin-bottom:25px}
+      .landing-page .auth-card h2{font-size:25px}
+      .landing-features{grid-column:1;grid-row:4;padding:44px 16px 48px}
+      .landing-section-heading{display:block;margin-bottom:22px}
+      .landing-section-heading>p{margin-top:13px}
+      .landing-section-heading h2,.how-copy h2{font-size:30px}
+      .landing-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      .landing-feature-card{min-height:175px;padding:16px 14px}
+      .feature-symbol{margin-bottom:15px;width:37px;height:37px}
+      .landing-feature-card h3{font-size:13px}
+      .landing-feature-card p{font-size:10px}
+      .landing-how{grid-column:1;grid-row:5;grid-template-columns:1fr;gap:24px;padding:44px 20px}
+      .landing-footer{grid-column:1;grid-row:6;flex-wrap:wrap;padding:18px 16px}
+      .landing-footer>span{order:3;flex-basis:100%}
+      .app-shell{display:block}
+      .sidebar{min-height:auto;padding:10px 13px 11px;position:sticky;top:0;z-index:20;background:linear-gradient(105deg,#0b3048,#0b4054);box-shadow:0 8px 24px rgba(7,31,51,.18)}
+      .sidebar .brand{padding:0 4px 9px;font-size:16px}
+      .sidebar .brand-mark{width:32px;height:32px;border-radius:11px}
+      .nav{gap:5px;padding-bottom:1px}
+      .nav button{min-height:36px;padding:8px 11px;border-radius:10px;font-size:11px}
+      .nav button.active{box-shadow:inset 0 -2px #82e1d8;background:rgba(80,211,206,.17)}
+      .nav button:hover{transform:none}
+      .topbar{height:66px;padding:0 14px;gap:8px}
+      .topbar h1{font-size:16px;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .content{padding:21px 14px 40px}
+      .grid-stats{gap:10px}
+      .stat-card{min-height:128px;padding:14px}
+      .stat-value{font-size:26px}
+      .card{padding:15px;border-radius:15px}
+      .layout-two{grid-template-columns:1fr;gap:13px}
+      .service-grid{grid-template-columns:1fr}
+      .page-head{align-items:flex-start;flex-direction:column}
+      .form-grid{grid-template-columns:1fr}
+      .days{gap:4px}
+      .day-check span{font-size:10px;padding:10px 1px}
+      .search{max-width:100%;width:58%}
+      .link-row{align-items:stretch;flex-wrap:wrap}
+      .link-row code{width:100%;flex-basis:100%}
+      .link-row .btn{width:100%}
+    }
+    @media(max-width:390px){
+      .landing-nav-cta{font-size:9px;padding:9px 10px}
+      .landing-nav .brand{gap:8px}
+      .landing-feature-grid{grid-template-columns:1fr 1fr}
+      .art-kpis>div{padding-right:7px;margin-right:7px}
+      .art-kpis span{max-width:85px}
+      .landing-footer .brand{font-size:13px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+    }
+
+    /* BookingOS graphite reference skin — overrides presentation only. */
+    :root {
+      color-scheme: dark;
+      --ink: #f3f3f4;
+      --muted: #9b9ba2;
+      --line: #2a2b30;
+      --bg: #0a0a0c;
+      --nav: #111215;
+      --blue: #f1f1f2;
+      --blue2: #25262b;
+      --green: #83cda8;
+      --red: #f08a91;
+      --amber: #e4ba78;
+      --white: #191a1e;
+      --shadow: 0 18px 46px rgba(0,0,0,.3);
+    }
+    html { background: #0a0a0c; color-scheme: dark; }
+    body {
+      background: #0a0a0c;
+      color: #f3f3f4;
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button,input,textarea,select { color-scheme: dark; }
+    a { color: inherit; }
+    ::selection { color: #111214; background: #ededee; }
+    button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible {
+      outline: 2px solid rgba(255,255,255,.72);
+      outline-offset: 3px;
+    }
+    .muted, .small.muted { color: #9b9ba2; }
+    .eyebrow { color: #a6a6ad; }
+    .brand { color: #f7f7f8; }
+    .brand-mark {
+      color: #f8f8f9;
+      background: linear-gradient(145deg,#3b3c42,#202126);
+      border: 1px solid #4a4b51;
+      box-shadow: inset 0 1px rgba(255,255,255,.13), 0 8px 20px rgba(0,0,0,.35);
+    }
+    .btn { border-radius: 999px; }
+    .btn-primary {
+      color: #111214;
+      background: #f1f1f2;
+      box-shadow: 0 8px 22px rgba(255,255,255,.09);
+    }
+    .btn-primary:hover { color: #111214; background: #fff; box-shadow: 0 10px 24px rgba(255,255,255,.13); }
+    .btn-light { color: #ededee; background: #27282d; border: 1px solid #3a3b41; }
+    .btn-light:hover { color: #fff; background: #323339; }
+    .btn-danger { color: #ffb6bb; background: #321f23; border: 1px solid #573038; }
+    .btn-quiet { color: #b0b0b6; }
+    .btn-quiet:hover { color: #fff; background: #26272c; }
+    .field label,.field-label { color: #b0b0b6; }
+    .input,.field input,.field textarea,.field select,.search {
+      color: #f3f3f4;
+      background: #202126;
+      border: 1px solid #35363c;
+      border-radius: 14px;
+      caret-color: #fff;
+    }
+    .input::placeholder,.field input::placeholder,.field textarea::placeholder,.search::placeholder { color: #777880; }
+    .input:focus,.field input:focus,.field textarea:focus,.field select:focus,.search:focus {
+      border-color: #85868d;
+      box-shadow: 0 0 0 3px rgba(255,255,255,.075);
+    }
+    option { color: #f1f1f2; background: #202126; }
+    .auth-page { color: #f3f3f4; background: #0a0a0c; }
+    .auth-art {
+      color: #f8f8f9;
+      background:
+        radial-gradient(circle at 74% 18%,rgba(255,255,255,.075),transparent 30%),
+        linear-gradient(145deg,#16171a,#0b0b0d 68%,#09090b);
+    }
+    .auth-art:before {
+      background: radial-gradient(circle,rgba(255,255,255,.07),transparent 66%);
+    }
+    .auth-art:after {
+      border-color: rgba(255,255,255,.1);
+      box-shadow: 0 0 0 50px rgba(255,255,255,.018),0 0 0 100px rgba(255,255,255,.01);
+    }
+    .art-copy h1 { color: #f7f7f8; letter-spacing: -.065em; }
+    .art-copy h1 span {
+      color: transparent;
+      -webkit-text-stroke: 1.15px rgba(245,245,246,.78);
+      text-shadow: none;
+    }
+    .art-copy p { color: #aaaab0; }
+    .art-kpis { border-color: rgba(255,255,255,.14); }
+    .art-kpis strong { color: #f6f6f7; }
+    .art-kpis span { color: #a1a1a8; }
+    .auth-content { background: #0a0a0c; }
+    .auth-card {
+      color: #f2f2f3;
+      background: #191a1e;
+      border: 1px solid #2c2d32;
+      border-radius: 25px;
+      box-shadow: 0 22px 58px rgba(0,0,0,.36), inset 0 1px rgba(255,255,255,.025);
+    }
+    .auth-card h2,.landing-page .auth-card h2 { color: #f5f5f6; }
+    .auth-card>p,.landing-page .auth-card>p { color: #a4a4ab; }
+    .switcher { background: #232429; }
+    .switcher button { color: #a2a2a9; }
+    .switcher button.active { color: #141518; background: #f1f1f2; box-shadow: 0 3px 12px rgba(0,0,0,.28); }
+    .notice,.landing-page .auth-card .notice {
+      color: #b8b8be;
+      background: #222328;
+      border: 1px solid #34353b;
+      border-radius: 16px;
+    }
+    .notice b,.landing-page .auth-card .notice>b { color: #f1f1f2; }
+    .landing-page .auth-card .notice>span { color: #e4e4e7; }
+    .auth-card .notice a,.landing-page .auth-card .notice a { color: #f2f2f3; }
+    .error { color: #ffb8bd; background: #2a1a1e; border: 1px solid #4a292f; }
+    .success { color: #9ce0b9; background: #1b3025; border: 1px solid #315b42; }
+    .app-shell { background: #0a0a0c; }
+    .sidebar {
+      background: #111215;
+      color: #d8d8dc;
+      border-right: 1px solid #27282d;
+    }
+    .sidebar .brand { color: #f6f6f7; }
+    .sidebar .brand-mark { background: linear-gradient(145deg,#414248,#232429); }
+    .side-label { color: #777880; }
+    .nav button {
+      color: #aaaab1;
+      border: 1px solid transparent;
+      border-radius: 14px;
+    }
+    .nav button:hover { color: #fff; background: #24252a; }
+    .nav button.active {
+      color: #fff;
+      background: rgba(255,255,255,.105);
+      border: 1px solid rgba(255,255,255,.17);
+      box-shadow: inset 0 1px rgba(255,255,255,.12),0 10px 24px rgba(0,0,0,.2);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .nav button.active .nav-ico { color: #fff; }
+    .nav-ico { color: #a5a5ac; }
+    .side-bottom { border-top-color: #2b2c31; }
+    .avatar { color: #fff; background: #303137; border: 1px solid #484950; }
+    .user-meta strong { color: #f0f0f1; }
+    .user-meta span,.side-logout { color: #919198; }
+    .side-logout:hover { color: #fff; }
+    .main { background: #0a0a0c; }
+    .topbar {
+      color: #f4f4f5;
+      background: rgba(14,15,17,.96);
+      border-bottom: 1px solid #292a2f;
+      box-shadow: 0 8px 24px rgba(0,0,0,.15);
+    }
+    .topbar h1 { color: #f5f5f6; }
+    .topbar .subline { color: #929299; }
+    .business-select { color: #ededee; background: #202126; border: 1px solid #36373d; border-radius: 12px; }
+    .content { background: #0a0a0c; }
+    .page-head h2 { color: #f5f5f6; }
+    .page-head p,.page-head .eyebrow { color: #9999a0; }
+    .card,.stat-card,.landing-feature-card,.service-item {
+      color: #efeff0;
+      background: #191a1e;
+      border: 1px solid #2b2c31;
+      border-radius: 22px;
+      box-shadow: 0 16px 38px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.025);
+    }
+    .card:hover,.landing-feature-card:hover,.service-item:hover {
+      border-color: #414248;
+      box-shadow: 0 20px 44px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.035);
+    }
+    .card-head h3 { color: #f1f1f2; }
+    .text-link { color: #e7e7e9; }
+    .text-link:hover { color: #fff; }
+    .stat-card:after { background: linear-gradient(115deg,rgba(255,255,255,.055),transparent 60%); }
+    .stat-card .stat-top { color: #a8a8ae; }
+    .stat-icon,.service-icon,.feature-symbol {
+      color: #f2f2f3;
+      background: #2a2b30;
+      border: 1px solid #3a3b41;
+      border-radius: 15px;
+    }
+    .stat-value { color: #f8f8f9; }
+    .stat-foot { color: #98989f; }
+    .booking-mini { color: #eeeeef; border-color: #33343a; }
+    .booking-mini strong { color: #f4f4f5; }
+    .booking-mini small { color: #9a9aa1; }
+    .time-box { color: #f0f0f1; background: #25262b; border: 1px solid #393a40; border-radius: 12px; }
+    .pill { border: 1px solid transparent; }
+    .pill-green { color: #9ce0ba; background: #1d3528; border-color: #315940; }
+    .pill-red { color: #ffb3b8; background: #381f24; border-color: #5a3037; }
+    .pill-blue { color: #eeeeef; background: #2a2b30; border-color: #42434a; }
+    .pill-gray { color: #b8b8be; background: #25262b; border-color: #38393f; }
+    .bar { background: linear-gradient(180deg,#efeff0,#74757c); }
+    .bar-label { color: #898990; }
+    .empty { color: #a4a4aa; }
+    .empty b { color: #f0f0f1; }
+    .table-wrap { background: #191a1e; border: 1px solid #2c2d32; border-radius: 20px; }
+    .table { color: #e9e9eb; }
+    .table th {
+      color: #9e9ea5;
+      background: #202126;
+      border-bottom: 1px solid #34353b;
+    }
+    .table td { color: #d5d5d9; border-bottom: 1px solid #2b2c31; }
+    .table tr:last-child td { border-bottom: 0; }
+    .table strong { color: #f4f4f5; }
+    .table small { color: #9999a0; }
+    .table tbody tr { background: transparent; }
+    .table tbody tr:hover { background: #222328; }
+    .status-select { color: #f0f0f1; background: #25262b; border: 1px solid #414248; border-radius: 10px; }
+    .search { color: #f3f3f4; background: #202126; border: 1px solid #35363c; }
+    .service-info strong { color: #f4f4f5; }
+    .service-info small { color: #9c9ca3; }
+    .icon-btn { color: #e8e8ea; background: #25262b; border: 1px solid #393a40; }
+    .icon-btn:hover { background: #33343a; border-color: #4a4b51; }
+    .day-check span { color: #bcbcc2; background: #222328; border: 1px solid #38393f; }
+    .day-check span:hover { border-color: #777880; }
+    .day-check input:checked+span { color: #111214; background: #f1f1f2; border-color: #f1f1f2; }
+    .code-box { color: #ededee; background: #202126; border: 1px solid #37383e; border-radius: 16px; }
+    .code-value { color: #f6f6f7; }
+    .link-row code { color: #e8e8ea; background: #202126; border: 1px solid #36373d; border-radius: 12px; }
+    .toast { color: #f2f2f3; background: #25262b; border: 1px solid #44454b; box-shadow: 0 12px 38px rgba(0,0,0,.36); }
+    .loading { color: #a3a3aa; }
+    .landing-page.auth-page { color: #f4f4f5; background: #0a0a0c; }
+    .landing-nav {
+      background: rgba(11,12,14,.94);
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      box-shadow: 0 8px 28px rgba(0,0,0,.18);
+    }
+    .landing-nav .brand { color: #f5f5f6; }
+    .landing-nav .brand-mark { background: linear-gradient(145deg,#44454b,#222328); }
+    .landing-menu a { color: #aaaab1; }
+    .landing-menu a:hover { color: #fff; }
+    .landing-nav-cta,.hero-primary,.how-cta {
+      color: #111214;
+      background: #f1f1f2;
+      border: 1px solid #f1f1f2;
+      border-radius: 999px;
+      box-shadow: 0 8px 22px rgba(255,255,255,.08);
+    }
+    .landing-nav-cta:hover,.hero-primary:hover,.how-cta:hover { color: #111214; background: #fff; }
+    .landing-nav-cta span,.hero-primary span,.how-cta span { color: #111214; }
+    .landing-page .auth-art {
+      color: #f7f7f8;
+      background:
+        radial-gradient(ellipse at 78% 13%,rgba(255,255,255,.08),transparent 30%),
+        linear-gradient(145deg,#16171a 0%,#0e0f11 48%,#09090b 100%);
+    }
+    .landing-page .auth-art:before { background: radial-gradient(circle,rgba(255,255,255,.06),transparent 67%); }
+    .landing-page .auth-art:after { border-color: rgba(255,255,255,.1); }
+    .art-copy .eyebrow { color: #c9c9ce; }
+    .live-dot { background: #f1f1f2; box-shadow: 0 0 0 4px rgba(255,255,255,.08); }
+    .art-copy h1 span {
+      color: transparent;
+      -webkit-text-stroke: 1.25px rgba(245,245,246,.8);
+    }
+    .art-copy p { color: #a7a7ae; }
+    .hero-primary { color: #111214; }
+    .hero-secondary {
+      color: #e5e5e7;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 999px;
+    }
+    .hero-secondary:hover { color: #fff; background: rgba(255,255,255,.08); }
+    .art-kpis>div { border-color: rgba(255,255,255,.13); }
+    .art-kpis strong { color: #f6f6f7; }
+    .art-kpis span { color: #a3a3aa; }
+    .hero-orbit { border-color: rgba(255,255,255,.08); }
+    .hero-preview {
+      color: #eeeeef;
+      background: rgba(25,26,30,.78);
+      border: 1px solid rgba(255,255,255,.13);
+      box-shadow: 0 28px 70px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.06);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .preview-head { border-color: rgba(255,255,255,.1); }
+    .preview-kicker,.preview-metrics span,.preview-metrics small { color: #9999a0; }
+    .preview-head strong,.preview-metrics strong { color: #efeff0; }
+    .preview-status { color: #d6d6d9; background: #28292e; border-color: #414248; }
+    .preview-status i { background: #d8d8dc; }
+    .preview-metrics>div { background: #202126; border-color: #35363c; }
+    .preview-chart { background: #1b1c20; border-color: #34353a; }
+    .chart-lines i { background: #34353a; }
+    .preview-bottom { color: #a5a5ac; border-color: #34353a; }
+    .preview-bottom span { background: #25262b; border-color: #3a3b41; }
+    .orbit-one,.orbit-two { border-color: rgba(255,255,255,.08); }
+    .mountain-glow { background: radial-gradient(ellipse,rgba(255,255,255,.075),transparent 68%); }
+    .landing-page .auth-content { background: #0a0a0c; }
+    .landing-page .auth-content:before { background: radial-gradient(ellipse,rgba(255,255,255,.045),transparent 68%); }
+    .landing-page .auth-card {
+      background: #191a1e;
+      border: 1px solid #2d2e33;
+      box-shadow: 0 22px 58px rgba(0,0,0,.36), inset 0 1px rgba(255,255,255,.035);
+    }
+    .auth-card-top .brand { color: #f3f3f4; }
+    .auth-card-top .brand-mark { background: linear-gradient(145deg,#44454b,#222328); }
+    .secure-mark,.auth-card-eyebrow { color: #a3a3aa; }
+    .landing-page .auth-card .notice { padding-left: 42px; }
+    .landing-page .auth-card .field label { color: #aaaab1; }
+    .landing-page .auth-card .field input {
+      color: #f5f5f6;
+      background: #202126;
+      border: 1px solid #393a40;
+    }
+    .landing-page .auth-card .btn-primary { color: #111214; }
+    .auth-caption { color: #888890 !important; }
+    .lock-symbol { color: #e7e7e9; }
+    .auth-side-note { color: #9c9ca3; }
+    .auth-side-note i { background: #e5e5e7; }
+    .landing-features { background: #0a0a0c; }
+    .landing-section-heading .eyebrow,.landing-how .eyebrow { color: #9999a0; }
+    .landing-section-heading h2,.how-copy h2 { color: #f3f3f4; }
+    .landing-section-heading h2 span { color: #a8a8ae; }
+    .landing-section-heading>p { color: #9b9ba2; }
+    .landing-feature-card { background: #191a1e; border-color: #2b2c31; }
+    .feature-symbol { color: #f0f0f1; background: #292a2f; }
+    .landing-feature-card h3 { color: #f1f1f2; }
+    .landing-feature-card p { color: #a0a0a7; }
+    .feature-arrow { color: #e4e4e6; border-color: #414248; }
+    .landing-how {
+      color: #f2f2f3;
+      background: linear-gradient(145deg,#17181c,#101114);
+      border-top: 1px solid #292a2f;
+      border-bottom: 1px solid #292a2f;
+    }
+    .how-copy h2 { color: #f5f5f6; }
+    .how-copy>p,.how-step p { color: #a1a1a8; }
+    .how-step { border-color: rgba(255,255,255,.12); }
+    .how-step>span { color: #ededee; }
+    .how-step strong { color: #f2f2f3; }
+    .how-cta { color: #111214; }
+    .landing-footer { color: #96969d; background: #0d0e10; border-top: 1px solid #292a2f; }
+    .landing-footer .brand { color: #f1f1f2; }
+    .landing-footer a { color: #e8e8ea; }
+    .landing-footer .brand-mark { background: linear-gradient(145deg,#414248,#222328); }
+    @media (prefers-reduced-motion: reduce) {
+      *,*::before,*::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+    }
+
+  
+    /* Subtle micro-interactions — preserve the existing visual design. */
+    .btn{transition-timing-function:cubic-bezier(.2,.7,.2,1)}
+    .btn:active:not(:disabled){transform:translateY(0) scale(.985)}
+    .card{transition-timing-function:cubic-bezier(.2,.7,.2,1)}
+    .card:hover{transform:translateY(-2px)}
+    .how-step{transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+    .feature-symbol{transition:transform .2s cubic-bezier(.2,.7,.2,1)}
+    @media (hover:hover) and (pointer:fine){
+      .how-step:hover{transform:translateX(2px)}
+      .landing-feature-card:hover .feature-symbol{transform:translateY(-2px) scale(1.03)}
+    }
+
+  </style>
+</head>
+<body>
+
+  <section id="authView" class="auth-page landing-page">
+    <header class="landing-nav">
+      <div class="brand"><div class="brand-mark">B</div><span>BookingOS</span></div>
+      <nav class="landing-menu" aria-label="Основная навигация">
+        <a href="#landing-features">Возможности</a>
+        <a href="#landing-how">Как это работает</a>
+        <a href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">Telegram</a>
+      </nav>
+      <a class="landing-nav-cta" href="#authForm">Подключить бизнес <span>→</span></a>
+    </header>
+
+    <div class="auth-art">
+      <div class="art-copy">
+        <div class="eyebrow"><span class="live-dot"></span> ПЛАТФОРМА ДЛЯ УПРАВЛЕНИЯ ЗАПИСЯМИ</div>
+        <h1>Ваш бизнес.<br><span>Ваше время.</span><br>Всё под контролем.</h1>
+        <p>Принимайте онлайн-записи через Telegram, управляйте расписанием и следите за заявками в одном удобном кабинете.</p>
+        <div class="hero-actions">
+          <a class="hero-primary" href="#authForm">Подключить бизнес <span>→</span></a>
+          <a class="hero-secondary" href="#landing-features">Изучить возможности <span>↓</span></a>
+        </div>
+        <div class="art-kpis">
+          <div><strong>01</strong><span>ссылка для записи</span></div>
+          <div><strong>TG</strong><span>знакомый канал для клиентов</span></div>
+          <div><strong>1</strong><span>кабинет для заявок</span></div>
+        </div>
+      </div>
+      <div class="hero-orbit orbit-one"></div>
+      <div class="hero-orbit orbit-two"></div>
+      <div class="mountain-glow"></div>
+      <div class="hero-preview" aria-hidden="true">
+        <div class="preview-head"><div><span class="preview-kicker">BOOKINGOS OVERVIEW</span><strong>Рабочее пространство</strong></div><span class="preview-status"><i></i> Онлайн</span></div>
+        <div class="preview-metrics">
+          <div><span>Новые заявки</span><strong>—</strong><small>Поступают в кабинет</small></div>
+          <div><span>Клиенты</span><strong>—</strong><small>История обращений</small></div>
+        </div>
+        <div class="preview-chart">
+          <div class="chart-lines"><i></i><i></i><i></i></div>
+          <svg viewBox="0 0 360 94" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="previewLine" x1="0" x2="1"><stop offset="0" stop-color="#7ce7e2"/><stop offset="1" stop-color="#b5fbf4"/></linearGradient><linearGradient id="previewFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6ce1de" stop-opacity=".24"/><stop offset="1" stop-color="#6ce1de" stop-opacity="0"/></linearGradient></defs><path d="M0 72 C28 68 34 36 66 44 S105 69 132 51 S172 16 198 30 S236 62 262 45 S307 10 332 23 S347 18 360 8 L360 94 L0 94Z" fill="url(#previewFill)"/><path d="M0 72 C28 68 34 36 66 44 S105 69 132 51 S172 16 198 30 S236 62 262 45 S307 10 332 23 S347 18 360 8" fill="none" stroke="url(#previewLine)" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <div class="preview-bottom"><span>Онлайн-запись</span><span>Telegram</span><span>Аналитика</span></div>
+      </div>
+    </div>
+
+    <div class="auth-content">
+      <div class="auth-card">
+        <div class="auth-card-top"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><span class="secure-mark">● защищённый доступ</span></div>
+        <div class="auth-card-eyebrow">ЛИЧНЫЙ КАБИНЕТ ВЛАДЕЛЬЦА</div>
+        <h2 id="authTitle">Начните управлять записями</h2>
+        <p id="authSubtitle">Выберите тариф в Telegram, оплатите доступ и отправьте чек боту. После проверки получите одноразовый код активации.</p>
+        <div class="notice"><b>Как подключиться</b><span>01</span> Откройте <a href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">Telegram-бота</a> и нажмите /cabinet.<br><span>02</span> Выберите тариф, оплатите переводом и отправьте чек боту.<br><span>03</span> Получите код активации и введите его в поле ниже.</div>
+        <div id="authError" class="error hidden"></div>
+        <form id="authForm">
+          <div class="field"><label for="authCode">ОДНОРАЗОВЫЙ КОД</label><input id="authCode" type="text" minlength="12" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="Например, 7KDM4QW8P2RX" required style="text-transform:uppercase;letter-spacing:.14em;font-weight:800;text-align:center;font-size:19px"></div>
+          <button id="authSubmit" class="btn btn-primary" type="submit" style="width:100%;margin-top:7px">Создать и открыть кабинет <span>→</span></button>
+        </form>
+        <div class="small muted auth-caption"><span class="lock-symbol">▣</span> Код одноразовый, действует 10 минут и привязывает кабинет к Telegram-аккаунту, который его запросил.</div>
+      </div>
+      <div class="auth-side-note"><span>Без почты и пароля</span><i></i><span>Настройка за пару минут</span></div>
+    </div>
+
+    <section class="landing-features" id="landing-features">
+      <div class="landing-section-heading">
+        <div><div class="eyebrow">ВСЁ ДЛЯ ВАШЕГО БИЗНЕСА</div><h2>Записи становятся проще.<br><span>Работа — спокойнее.</span></h2></div>
+        <p>Инструменты, которые помогают принимать клиентов и держать процессы под контролем — без лишней рутины.</p>
+      </div>
+      <div class="landing-feature-grid">
+        <article class="landing-feature-card"><div class="feature-symbol">◷</div><h3>Онлайн-запись</h3><p>Клиенты выбирают услугу, дату и свободное время в Telegram.</p><span class="feature-arrow">↗</span></article>
+        <article class="landing-feature-card"><div class="feature-symbol">▤</div><h3>Заявки в одном месте</h3><p>Новые записи сохраняются в кабинете и доступны для управления.</p><span class="feature-arrow">↗</span></article>
+        <article class="landing-feature-card"><div class="feature-symbol">♙</div><h3>База клиентов</h3><p>Контакты и история обращений собраны в одном рабочем пространстве.</p><span class="feature-arrow">↗</span></article>
+        <article class="landing-feature-card"><div class="feature-symbol">⚙</div><h3>Ваше расписание</h3><p>Настраивайте рабочие дни, доступное время и список услуг.</p><span class="feature-arrow">↗</span></article>
+      </div>
+    </section>
+
+    <section class="landing-how" id="landing-how">
+      <div class="how-copy"><div class="eyebrow">ПРОСТО НАЧАТЬ</div><h2>От первого сообщения<br>до своей системы записей.</h2><p>Подключение проходит через Telegram — не нужно заполнять длинную форму регистрации.</p><a href="#authForm" class="how-cta">Создать кабинет <span>→</span></a></div>
+      <div class="how-steps">
+        <div class="how-step"><span>01</span><div><strong>Откройте бота</strong><p>Нажмите /cabinet и посмотрите демонстрацию BookingOS.</p></div></div>
+        <div class="how-step"><span>02</span><div><strong>Выберите тариф и оплатите</strong><p>Сделайте перевод и отправьте скриншот чека боту.</p></div></div>
+        <div class="how-step"><span>03</span><div><strong>Активируйте кабинет</strong><p>Получите одноразовый код и введите его на сайте.</p></div></div>
+      </div>
+    </section>
+    <footer class="landing-footer"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><span>Управление записями для вашего бизнеса</span><a href="https://t.me/Zapissss9_bot" target="_blank" rel="noopener">@Zapissss9_bot ↗</a></footer>
+  </section>
+
+  <section id="setupView" class="auth-page hidden">
+    <div class="auth-art"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><div class="art-copy"><div class="eyebrow">ПЕРВЫЙ ШАГ</div><h1>Создайте<br>свой бизнес<br>в BookingOS.</h1><p>Заполните основные данные. Позже вы сможете настроить услуги, расписание и подключить Telegram.</p></div><div class="small" style="color:#8193ad">Ваш бизнес — ваши данные</div></div>
+    <div class="auth-content"><div class="auth-card"><div class="brand"><div class="brand-mark">B</div>BookingOS</div><h2>Настройка компании</h2><p>Создайте пространство, в котором будут храниться заявки и настройки вашей компании.</p><div id="setupError" class="error hidden"></div><form id="setupForm"><div class="field"><label for="setupName">Название бизнеса</label><input id="setupName" maxlength="120" required placeholder="Например, Barbershop 24"></div><div class="field"><label for="setupTimezone">Часовой пояс</label><input id="setupTimezone" required></div><button class="btn btn-primary" type="submit" style="width:100%">Создать бизнес</button></form><button id="setupLogout" class="btn btn-quiet" style="width:100%;margin-top:12px">Выйти из аккаунта</button></div></div>
+  </section>
+
+  <section id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">B</div>BookingOS</div>
+      <div class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav class="nav">
+        <button data-page="overview" class="active"><span class="nav-ico">⌂</span>Обзор</button>
+        <button data-page="bookings"><span class="nav-ico">▣</span>Заявки</button>
+        <button data-page="clients"><span class="nav-ico">♙</span>Клиенты</button>
+        <button data-page="services"><span class="nav-ico">✳</span>Услуги</button>
+        <button data-page="schedule"><span class="nav-ico">◷</span>Расписание</button>
+        <button data-page="settings"><span class="nav-ico">⚙</span>Настройки</button>
+      </nav>
+      <div class="side-bottom"><div class="user-line"><div class="avatar" id="userAvatar">U</div><div class="user-meta"><strong id="userEmail">Аккаунт</strong><span>Владелец кабинета</span></div></div><button id="logoutBtn" class="side-logout">Выйти из аккаунта ↗</button></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left"><div><h1 id="topBusinessName">Мой бизнес</h1><div class="subline" id="topPageName">Рабочее пространство</div></div></div>
+        <div class="row"><select id="businessSelect" class="business-select"></select><button id="topLogout" class="btn btn-light" title="Выйти">↗</button></div>
+      </header>
+      <div class="content" id="pageContent"><div class="loading">Загружаем ваш кабинет…</div></div>
+    </main>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+<script>
+(function(){
+  const SUPABASE_URL = "https://gfuqqreypvmwjnzawqai.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_XATuXjbMfRp3rltGQFslLQ_Ht8tw-Ps";
+  const BOT_USERNAME = "Zapissss9_bot";
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = (id) => document.getElementById(id);
+  let currentSession = null, currentUser = null, currentBusiness = null, currentMembership = null;
+  let memberships = [], businesses = [], bookings = [], services = [], activePage = "overview";
+  let realtimeChannel = null, entering = false, toastTimer = null;
+
+  function esc(value){return String(value == null ? "" : value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function showToast(message){$("toast").textContent=message;$("toast").classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),3200);}
+  function showBox(id,message){$(id).textContent=message;$(id).classList.remove("hidden");}
+  function hideBox(id){$(id).classList.add("hidden");}
+  function timezoneGuess(){return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";}
+  function todayForTimezone(tz){
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const p={};parts.forEach(x=>p[x.type]=x.value);return p.year+"-"+p.month+"-"+p.day;
+  }
+  function fmtDate(date){if(!date)return "—";const d=new Date(date+"T12:00:00");return d.toLocaleDateString("ru-RU",{day:"2-digit",month:"short",year:"numeric"});}
+  function fmtTime(value){return String(value||"").slice(0,5);}
+  function initials(value){return String(value||"U").trim().charAt(0).toUpperCase()||"U";}
+  function statusPill(status){return status==="cancelled"?'<span class="pill pill-red">Отменена</span>':'<span class="pill pill-green">Подтверждена</span>';}
+  function closeRealtime(){if(realtimeChannel){supabase.removeChannel(realtimeChannel);realtimeChannel=null;}}
+  async function enterPortal(session){
+    if(entering)return;entering=true;
+    try{
+      currentSession=session;currentUser=session.user;
+      $("authView").classList.add("hidden");$("setupView").classList.add("hidden");$("appView").classList.remove("hidden");
+      $("userEmail").textContent="Telegram";
+      $("userAvatar").textContent="T";
+      await loadWorkspace();
+    }catch(error){showToast(error.message||"Не удалось загрузить кабинет");}
+    finally{entering=false;}
+  }
+  async function showAuth(){
+    closeRealtime();currentSession=null;currentUser=null;currentBusiness=null;
+    $("appView").classList.add("hidden");$("setupView").classList.add("hidden");$("authView").classList.remove("hidden");
+  }
+  async function createBusiness(name,tz){
+    const {data,error}=await supabase.rpc("create_business_for_current_user",{p_name:name,p_timezone:tz});
+    if(error)throw error;
+    localStorage.removeItem("bookingos.pendingBusinessName");
+    return data;
+  }
+  async function getMemberships(){
+    const {data,error}=await supabase.from("business_members").select("business_id,role,telegram_user_id,telegram_username,notify_bookings").eq("user_id",currentUser.id);
+    if(error)throw error;
+    memberships=data||[];
+    if(memberships.length){
+      const ids=memberships.map(x=>x.business_id);
+      const result=await supabase.from("businesses").select("*").in("id",ids).order("created_at",{ascending:true});
+      if(result.error)throw result.error;
+      businesses=result.data||[];
+    }else businesses=[];
+  }
+  async function loadWorkspace(){
+    if(!currentUser)return;
+    await getMemberships();
+    if(!businesses.length){
+      $("appView").classList.add("hidden");$("setupView").classList.remove("hidden");
+      $("setupTimezone").value=timezoneGuess();
+      const pending=localStorage.getItem("bookingos.pendingBusinessName");if(pending)$("setupName").value=pending;
+      return;
+    }
+    $("setupView").classList.add("hidden");$("appView").classList.remove("hidden");
+    const saved=localStorage.getItem("bookingos.businessId");
+    currentBusiness=businesses.find(b=>b.id===saved)||businesses[0];
+    currentMembership=memberships.find(m=>m.business_id===currentBusiness.id)||memberships[0];
+    const telegramLabel=currentMembership&&currentMembership.telegram_username?("@"+currentMembership.telegram_username):"Владелец Telegram";
+    $("userEmail").textContent=telegramLabel;
+    $("userAvatar").textContent=initials(telegramLabel);
+    renderBusinessSelect();
+    $("topBusinessName").textContent=currentBusiness.name;
+    await loadData();
+    await subscribeRealtime();
+    renderPage();
+  }
+  function renderBusinessSelect(){
+    const select=$("businessSelect");
+    select.innerHTML=businesses.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join("");
+    select.value=currentBusiness.id;
+    select.classList.toggle("hidden",businesses.length<2);
+  }
+  async function switchBusiness(id){
+    const business=businesses.find(b=>b.id===id);if(!business)return;
+    currentBusiness=business;currentMembership=memberships.find(m=>m.business_id===id);
+    localStorage.setItem("bookingos.businessId",id);
+    $("topBusinessName").textContent=business.name;
+    await loadData();await subscribeRealtime();renderPage();
+  }
+  async function loadData(){
+    if(!currentBusiness)return;
+    const bid=currentBusiness.id;
+    const [bookRes,serviceRes]=await Promise.all([
+      supabase.from("bookings").select("*").eq("business_id",bid).order("booking_date",{ascending:true}).order("booking_time",{ascending:true}).limit(600),
+      supabase.from("services").select("*").eq("business_id",bid).order("sort_order",{ascending:true}).order("id",{ascending:true})
+    ]);
+    if(bookRes.error)throw bookRes.error;if(serviceRes.error)throw serviceRes.error;
+    bookings=bookRes.data||[];services=serviceRes.data||[];
+  }
+  async function subscribeRealtime(){
+    closeRealtime();if(!currentBusiness)return;
+    const bid=currentBusiness.id;
+    realtimeChannel=supabase.channel("bookings-"+bid)
+      .on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:"business_id=eq."+bid},async()=>{
+        try{await loadData();renderPage();}catch(e){showToast("Ошибка обновления заявок");}
+      }).subscribe();
+  }
+  const pageTitles={overview:"Обзор",bookings:"Заявки",clients:"Клиенты",services:"Услуги",schedule:"Расписание",settings:"Настройки"};
+  function goPage(page){activePage=page;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));renderPage();}
+  function renderPage(){
+    if(!currentBusiness)return;
+    $("topPageName").textContent=pageTitles[activePage]||"Рабочее пространство";
+    const renderers={overview:renderOverview,bookings:renderBookings,clients:renderClients,services:renderServices,schedule:renderSchedule,settings:renderSettings};
+    $("pageContent").innerHTML=renderers[activePage]();
+    bindPageEvents();
+  }
+  function renderOverview(){
+    const today=todayForTimezone(currentBusiness.timezone||"Europe/Berlin");
+    const todayBookings=bookings.filter(b=>b.booking_date===today&&b.status!=="cancelled");
+    const upcoming=bookings.filter(b=>b.booking_date>=today&&b.status!=="cancelled").slice(0,6);
+    const active=bookings.filter(b=>b.status!=="cancelled").length;
+    const cancelled=bookings.filter(b=>b.status==="cancelled").length;
+    const clients=new Set(bookings.map(b=>b.chat_id||b.customer_phone||b.customer_name)).size;
+    const last7=[];for(let i=6;i>=0;i--){const d=new Date(today+"T12:00:00");d.setDate(d.getDate()-i);const iso=d.toISOString().slice(0,10);last7.push({iso,label:d.toLocaleDateString("ru-RU",{weekday:"short"}),count:bookings.filter(b=>b.booking_date===iso&&b.status!=="cancelled").length});}
+    const max=Math.max(1,...last7.map(x=>x.count));
+    const maxH=last7.map(x=>'<div class="bar-wrap"><div class="bar" style="height:'+Math.max(4,Math.round(x.count/max*100))+'%"></div><span class="bar-label">'+esc(x.label)+'</span></div>').join("");
+    const list=upcoming.length?upcoming.map(b=>'<div class="booking-mini"><div class="time-box">'+esc(fmtTime(b.booking_time))+'</div><div><strong>'+esc(b.customer_name)+'</strong><small>'+esc(b.service_name||"Услуга")+' · '+esc(fmtDate(b.booking_date))+'</small></div>'+statusPill(b.status)+'</div>').join(""):'<div class="empty"><b>Пока нет записей</b>Когда клиент запишется через Telegram, заявка появится здесь.</div>';
+    return '<div class="page-head"><div><div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div><h2>Добро пожаловать!</h2><p>Здесь собрана актуальная информация о записях и клиентах.</p></div><button class="btn btn-primary" data-goto="settings">Настроить подключение ↗</button></div>'+
+      '<div class="grid-stats">'+
+      '<div class="card stat-card"><div class="stat-top"><span>Записи сегодня</span><span class="stat-icon">▣</span></div><div class="stat-value">'+todayBookings.length+'</div><div class="stat-foot">На '+fmtDate(today)+'</div></div>'+
+      '<div class="card stat-card"><div class="stat-top"><span>Всего записей</span><span class="stat-icon">◷</span></div><div class="stat-value">'+active+'</div><div class="stat-foot">Активные, отменено: '+cancelled+'</div></div>'+
+      '<div class="card stat-card"><div class="stat-top"><span>Клиенты</span><span class="stat-icon">♙</span></div><div class="stat-value">'+clients+'</div><div class="stat-foot">Уникальные контакты из заявок</div></div>'+
+      '<div class="card stat-card"><div class="stat-top"><span>Услуги</span><span class="stat-icon">✳</span></div><div class="stat-value">'+services.filter(s=>s.is_active).length+'</div><div class="stat-foot">Активные услуги в боте</div></div></div>'+
+      '<div class="layout-two"><div class="card"><div class="card-head"><h3>Ближайшие записи</h3><button class="text-link" data-goto="bookings">Все заявки →</button></div>'+list+'</div>'+
+      '<div class="card"><div class="card-head"><h3>Динамика за 7 дней</h3><span class="pill pill-blue">Записи</span></div><div class="chart-bars">'+maxH+'</div><div class="small muted" style="text-align:center;margin-top:8px">Данные обновляются автоматически</div></div></div>'+
+      (!services.length?'<div class="notice" style="margin-top:17px">Чтобы клиенты могли записываться, сначала <b>добавьте хотя бы одну услугу</b> в разделе «Услуги», затем поделитесь ссылкой на запись.</div>':'');
+  }
+  function renderBookings(){
+    const rows=bookings.slice().sort((a,b)=>(a.booking_date+a.booking_time).localeCompare(b.booking_date+b.booking_time));
+    const body=rows.length?rows.map(b=>'<tr><td><strong>'+esc(b.customer_name)+'</strong><small>'+esc(b.customer_phone||"Телефон не указан")+'</small></td><td>'+esc(b.service_name||"Услуга")+'</td><td><strong>'+esc(fmtDate(b.booking_date))+'</strong><small>'+esc(fmtTime(b.booking_time))+'</small></td><td>'+esc(b.username?"@"+b.username:"Telegram")+'</td><td><select class="status-select" data-status-id="'+esc(b.id)+'"><option value="confirmed" '+(b.status==="confirmed"?"selected":"") +'>Подтверждена</option><option value="cancelled" '+(b.status==="cancelled"?"selected":"") +'>Отменена</option></select></td></tr>').join(""):'<tr><td colspan="5"><div class="empty"><b>Заявок пока нет</b>Отправьте клиентам ссылку на запись через Telegram.</div></td></tr>';
+    return '<div class="page-head"><div><div class="eyebrow">УПРАВЛЕНИЕ ЗАПИСЯМИ</div><h2>Заявки</h2><p>Все обращения клиентов, созданные через Telegram-бота.</p></div><span class="pill pill-blue">'+rows.length+' записей</span></div>'+
+      '<div class="card"><div class="card-head"><h3>Список заявок</h3><input class="search" id="bookingSearch" placeholder="Найти клиента или услугу…"></div><div class="table-wrap"><table class="table"><thead><tr><th>Клиент</th><th>Услуга</th><th>Дата и время</th><th>Telegram</th><th>Статус</th></tr></thead><tbody id="bookingsTableBody">'+body+'</tbody></table></div></div>';
+  }
+  function renderClients(){
+    const map=new Map();
+    bookings.forEach(b=>{const key=String(b.chat_id||b.customer_phone||b.customer_name);if(!map.has(key))map.set(key,{...b,count:0,last:b.booking_date});const x=map.get(key);x.count++;if(b.booking_date>x.last)x.last=b.booking_date;});
+    const rows=[...map.values()].sort((a,b)=>b.last.localeCompare(a.last));
+    return '<div class="page-head"><div><div class="eyebrow">КЛИЕНТСКАЯ БАЗА</div><h2>Клиенты</h2><p>Контакты и история записей из вашего Telegram-бота.</p></div><span class="pill pill-blue">'+rows.length+' клиентов</span></div>'+
+      '<div class="card"><div class="card-head"><h3>Все клиенты</h3><input class="search" id="clientSearch" placeholder="Поиск по имени или телефону…"></div><div class="table-wrap"><table class="table"><thead><tr><th>Клиент</th><th>Телефон</th><th>Записей</th><th>Последняя запись</th><th>Telegram</th></tr></thead><tbody id="clientsTableBody">'+(rows.length?rows.map(b=>'<tr><td><strong>'+esc(b.customer_name)+'</strong></td><td>'+esc(b.customer_phone||"—")+'</td><td>'+b.count+'</td><td>'+esc(fmtDate(b.last))+'</td><td>'+esc(b.username?"@"+b.username:"—")+'</td></tr>').join(""):'<tr><td colspan="5"><div class="empty"><b>Клиентов пока нет</b>После первой записи здесь появятся контактные данные.</div></td></tr>')+'</tbody></table></div></div>';
+  }
+  function renderServices(){
+    return '<div class="page-head"><div><div class="eyebrow">КАТАЛОГ</div><h2>Услуги</h2><p>Эти услуги клиенты увидят в Telegram при оформлении записи.</p></div><span class="pill pill-blue">'+services.length+' услуг</span></div>'+
+      '<div class="layout-two"><div class="card"><div class="card-head"><h3>Ваши услуги</h3></div><div class="stack">'+(services.length?services.map(s=>'<div class="service-item"><div class="service-icon">✳</div><div class="service-info"><strong>'+esc(s.name)+'</strong><small>'+Number(s.duration_minutes)+' минут · '+(s.is_active?"Включена":"Скрыта")+'</small></div><button class="icon-btn" data-edit-service="'+s.id+'" title="Изменить">✎</button><button class="icon-btn" data-delete-service="'+s.id+'" title="Удалить">×</button></div>').join(""):'<div class="empty"><b>Добавьте первую услугу</b>Например, консультация, стрижка или массаж.</div>')+'</div></div>'+
+      '<div class="card"><div class="card-head"><h3>Добавить услугу</h3></div><form id="serviceForm"><div class="field"><label for="serviceName">Название</label><input id="serviceName" maxlength="120" required placeholder="Например, Стрижка"></div><div class="field"><label for="serviceDuration">Продолжительность, минут</label><input id="serviceDuration" type="number" min="5" max="1440" step="5" value="60" required></div><button class="btn btn-primary" type="submit" style="width:100%">Добавить услугу</button></form><div class="notice">Услуги сразу синхронизируются с формой записи в Telegram.</div></div></div>';
+  }
+  function renderSchedule(){
+    const days=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];const open=currentBusiness.open_days||[];
+    return '<div class="page-head"><div><div class="eyebrow">ДОСТУПНОСТЬ</div><h2>Расписание</h2><p>Настройте рабочие дни, время и горизонт записи.</p></div></div>'+
+      '<div class="card"><form id="scheduleForm"><div class="field"><label>Рабочие дни</label><div class="days">'+days.map((d,i)=>'<label class="day-check"><input type="checkbox" name="openDay" value="'+i+'" '+(open.includes(i)?"checked":"")+'><span>'+d+'</span></label>').join("")+'</div></div>'+
+      '<div class="field"><label for="scheduleTimes">Доступное время</label><textarea id="scheduleTimes" placeholder="10:00, 11:00, 12:00, 14:00, 15:00, 16:00">'+esc((currentBusiness.time_slots||[]).map(fmtTime).join(", "))+'</textarea><small class="muted">Укажите начало каждого слота через запятую. Например: 09:00, 10:00, 11:00.</small></div>'+
+      '<div class="form-grid"><div class="field"><label for="scheduleDaysAhead">Запись на сколько дней вперёд</label><input id="scheduleDaysAhead" type="number" min="1" max="60" value="'+Number(currentBusiness.days_ahead||60)+'"></div><div class="field"><label for="scheduleTimezone">Часовой пояс бизнеса</label><input id="scheduleTimezone" value="'+esc(currentBusiness.timezone||"Europe/Berlin")+'" placeholder="Europe/Berlin"></div></div>'+
+      '<button class="btn btn-primary" type="submit">Сохранить расписание</button></form></div>';
+  }
+  function renderSettings(){
+    const bookingLink="https://t.me/"+BOT_USERNAME+"?start=b_"+currentBusiness.public_slug;
+    return '<div class="page-head"><div><div class="eyebrow">ПРОФИЛЬ КОМПАНИИ</div><h2>Настройки</h2><p>Информация о бизнесе, подключение Telegram и ссылка для клиентов.</p></div></div>'+
+      '<div class="layout-two"><div class="stack"><div class="card"><div class="card-head"><h3>Информация о бизнесе</h3></div><form id="businessForm"><div class="field"><label for="businessName">Название</label><input id="businessName" maxlength="120" value="'+esc(currentBusiness.name)+'" required></div><div class="field"><label for="businessWelcome">Приветствие в Telegram</label><textarea id="businessWelcome" maxlength="1500">'+esc(currentBusiness.welcome_text||"")+'</textarea></div><button class="btn btn-primary" type="submit">Сохранить изменения</button></form></div>'+
+      '<div class="card"><div class="card-head"><h3>Публичная ссылка на запись</h3><span class="pill pill-blue">Для клиентов</span></div><p class="muted small">Отправьте эту ссылку клиентам. Бот автоматически определит ваш бизнес и направит заявку в ваш кабинет.</p><div class="link-row"><code>'+esc(bookingLink)+'</code><button class="btn btn-light" id="copyBookingLink">Копировать</button></div><a class="text-link" style="display:inline-block;margin-top:13px;text-decoration:none" href="'+esc(bookingLink)+'" target="_blank" rel="noopener">Открыть ссылку в Telegram ↗</a></div></div>'+
+      '<div class="stack"><div class="card"><div class="card-head"><h3>Подключение Telegram</h3><span class="pill pill-green">Подключён</span></div>'+
+      '<p class="muted small">Этот кабинет создан через Telegram-бота и привязан к профилю '+esc(currentMembership&&currentMembership.telegram_username?"@"+currentMembership.telegram_username:"владельца")+'. Уведомления о новых заявках приходят в этот же Telegram.</p>'+
+      '<div class="notice">Для подключения дополнительных сотрудников предусмотрим отдельные приглашения. Не передавайте одноразовый код другим людям.</div></div>'+
+      '<div class="card"><div class="card-head"><h3>Безопасность</h3><span class="pill pill-green">Защита включена</span></div><div class="small muted">Доступ к заявкам ограничен участниками этой компании. Данные других бизнесов вам недоступны.</div><div style="margin-top:13px" class="small muted">Роль в компании: <b>'+esc(currentMembership.role)+'</b></div></div></div></div>';
+  }
+  function bindPageEvents(){
+    document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>goPage(b.dataset.goto)));
+    document.querySelectorAll("[data-status-id]").forEach(s=>s.addEventListener("change",()=>updateBookingStatus(s.dataset.statusId,s.value)));
+    const bookingSearch=$("bookingSearch");if(bookingSearch)bookingSearch.addEventListener("input",()=>filterTable("bookingsTableBody",bookingSearch.value));
+    const clientSearch=$("clientSearch");if(clientSearch)clientSearch.addEventListener("input",()=>filterTable("clientsTableBody",clientSearch.value));
+    const serviceForm=$("serviceForm");if(serviceForm)serviceForm.addEventListener("submit",addService);
+    document.querySelectorAll("[data-edit-service]").forEach(b=>b.addEventListener("click",()=>editService(b.dataset.editService)));
+    document.querySelectorAll("[data-delete-service]").forEach(b=>b.addEventListener("click",()=>deleteService(b.dataset.deleteService)));
+    const scheduleForm=$("scheduleForm");if(scheduleForm)scheduleForm.addEventListener("submit",saveSchedule);
+    const businessForm=$("businessForm");if(businessForm)businessForm.addEventListener("submit",saveBusiness);
+    const copy=$("copyBookingLink");if(copy)copy.addEventListener("click",()=>copyText("https://t.me/"+BOT_USERNAME+"?start=b_"+currentBusiness.public_slug));
+    const gen=$("generateLinkCode");if(gen)gen.addEventListener("click",generateTelegramCode);
+    const refresh=$("refreshConnection");if(refresh)refresh.addEventListener("click",refreshTelegramConnection);
+  }
+  function filterTable(id,query){const q=query.trim().toLowerCase();$(id).querySelectorAll("tr").forEach(tr=>tr.classList.toggle("hidden",q&&!tr.textContent.toLowerCase().includes(q)));}
+  async function updateBookingStatus(id,status){
+    const {error}=await supabase.from("bookings").update({status}).eq("id",id).eq("business_id",currentBusiness.id);
+    if(error){showToast("Не удалось изменить статус: "+error.message);return;}
+    await loadData();renderPage();showToast("Статус заявки обновлён");
+  }
+  async function addService(event){
+    event.preventDefault();const name=$("serviceName").value.trim();const duration=Number($("serviceDuration").value);
+    if(!name||!Number.isInteger(duration)||duration<5||duration>1440){showToast("Проверьте название и длительность услуги");return;}
+    const {error}=await supabase.from("services").insert({business_id:currentBusiness.id,name,duration_minutes:duration,sort_order:services.length,is_active:true});
+    if(error){showToast("Не удалось добавить услугу: "+error.message);return;}
+    await loadData();renderPage();showToast("Услуга добавлена");
+  }
+  async function editService(id){
+    const item=services.find(s=>String(s.id)===String(id));if(!item)return;
+    const name=prompt("Название услуги",item.name);if(name===null)return;
+    const durationRaw=prompt("Продолжительность в минутах",String(item.duration_minutes));if(durationRaw===null)return;
+    const duration=Number(durationRaw);if(!name.trim()||!Number.isInteger(duration)||duration<5||duration>1440){showToast("Проверьте данные услуги");return;}
+    const {error}=await supabase.from("services").update({name:name.trim(),duration_minutes:duration}).eq("id",id).eq("business_id",currentBusiness.id);
+    if(error){showToast("Не удалось изменить услугу: "+error.message);return;}
+    await loadData();renderPage();showToast("Услуга обновлена");
+  }
+  async function deleteService(id){
+    const item=services.find(s=>String(s.id)===String(id));if(!item||!confirm('Удалить услугу "'+item.name+'"?'))return;
+    const {error}=await supabase.from("services").delete().eq("id",id).eq("business_id",currentBusiness.id);
+    if(error){showToast("Не удалось удалить услугу: "+error.message);return;}
+    await loadData();renderPage();showToast("Услуга удалена");
+  }
+  async function saveSchedule(event){
+    event.preventDefault();const days=[...document.querySelectorAll('input[name="openDay"]:checked')].map(x=>Number(x.value));
+    const timeSlots=[...new Set($("scheduleTimes").value.split(/[;,\s]+/).map(x=>x.trim()).filter(Boolean))].sort();
+    const daysAhead=Number($("scheduleDaysAhead").value);const timezone=$("scheduleTimezone").value.trim();
+    if(!days.length){showToast("Выберите хотя бы один рабочий день");return;}
+    if(!timeSlots.length||timeSlots.some(x=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(x))){showToast("Введите время в формате ЧЧ:ММ через запятую");return;}
+    if(!Number.isInteger(daysAhead)||daysAhead<1||daysAhead>60||!timezone){showToast("Проверьте период записи и часовой пояс");return;}
+    const {error}=await supabase.from("businesses").update({open_days:days,time_slots:timeSlots,days_ahead:daysAhead,timezone}).eq("id",currentBusiness.id);
+    if(error){showToast("Не удалось сохранить расписание: "+error.message);return;}
+    currentBusiness={...currentBusiness,open_days:days,time_slots:timeSlots,days_ahead:daysAhead,timezone};
+    renderPage();showToast("Расписание сохранено");
+  }
+  async function saveBusiness(event){
+    event.preventDefault();const name=$("businessName").value.trim();const welcome=$("businessWelcome").value.trim();
+    if(name.length<2){showToast("Название должно содержать хотя бы 2 символа");return;}
+    const {error}=await supabase.from("businesses").update({name,welcome_text:welcome}).eq("id",currentBusiness.id);
+    if(error){showToast("Не удалось сохранить бизнес: "+error.message);return;}
+    currentBusiness={...currentBusiness,name,welcome_text:welcome};$("topBusinessName").textContent=name;renderPage();showToast("Данные бизнеса сохранены");
+  }
+  async function copyText(value){try{await navigator.clipboard.writeText(value);showToast("Ссылка скопирована");}catch(e){showToast("Не удалось скопировать. Выделите ссылку вручную.");}}
+  async function generateTelegramCode(){
+    const button=$("generateLinkCode");button.disabled=true;button.textContent="Создаём код…";
+    try{
+      const {data,error}=await supabase.rpc("generate_telegram_link_code",{p_business_id:currentBusiness.id});
+      if(error)throw error;
+      const code=data.code;const deepLink="https://t.me/"+BOT_USERNAME+"?start=c_"+encodeURIComponent(code);
+      $("codeResult").innerHTML='<div class="code-box"><div class="eyebrow" style="color:#9eafcb">ВАШ ОДНОРАЗОВЫЙ КОД</div><div class="code-value">'+esc(code)+'</div><div class="small" style="color:#afbed3">Действует 10 минут · можно использовать один раз</div><div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn btn-light" id="copyCode">Копировать код</button><a class="btn btn-primary" href="'+esc(deepLink)+'" target="_blank" rel="noopener">Открыть Telegram ↗</a></div></div>';
+      $("copyCode").addEventListener("click",()=>copyText(code));
+      button.textContent="Создать новый код";
+    }catch(error){showToast("Не удалось создать код: "+error.message);button.textContent="Подключить Telegram";}
+    finally{button.disabled=false;}
+  }
+  async function refreshTelegramConnection(){
+    try{await getMemberships();currentMembership=memberships.find(m=>m.business_id===currentBusiness.id);renderPage();showToast(currentMembership&&currentMembership.telegram_user_id?"Telegram подключён":"Подключение пока не подтверждено");}
+    catch(e){showToast(e.message);}
+  }
+  async function createWorkspaceFromSetup(event){
+    event.preventDefault();const name=$("setupName").value.trim();const tz=$("setupTimezone").value.trim();
+    if(name.length<2){showBox("setupError","Введите название компании.");return;}
+    hideBox("setupError");
+    const button=$("setupForm").querySelector("button[type=submit]");button.disabled=true;button.textContent="Создаём…";
+    try{await createBusiness(name,tz);await loadWorkspace();showToast("Компания создана");}
+    catch(error){showBox("setupError",error.message||"Не удалось создать компанию");}
+    finally{button.disabled=false;button.textContent="Создать бизнес";}
+  }
+  async function submitAuth(event){
+    event.preventDefault();hideBox("authError");
+    const code=$("authCode").value.trim().toUpperCase();
+    if(!/^[A-HJ-NP-Z2-9]{12}$/.test(code)){showBox("authError","Введите 12 символов из одноразового кода в Telegram.");return;}
+    const button=$("authSubmit");button.disabled=true;button.textContent="Проверяем код…";
+    try{
+      const response=await fetch("/api/owner/redeem",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({code})
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.detail||"Не удалось активировать код.");
+      $("authCode").value="";
+      if(result.renewal){
+        const {data:sessionData}=await supabase.auth.getSession();
+        if(sessionData&&sessionData.session)await enterPortal(sessionData.session);
+        showToast("Тариф BookingOS продлён. Бизнес и ссылка сохранены.");
+        return;
+      }
+      button.textContent="Создаём кабинет…";
+      const {data,error}=await supabase.auth.signInWithPassword({email:result.email,password:result.password});
+      if(error)throw error;
+      await enterPortal(data.session);
+      showToast("Кабинет «"+(result.business_name||"ваш бизнес")+"» создан");
+    }catch(error){showBox("authError",error.message||"Не удалось открыть кабинет");}
+    finally{button.disabled=false;button.textContent="Создать и открыть кабинет";}
+  }
+  async function logout(){closeRealtime();await supabase.auth.signOut();localStorage.removeItem("bookingos.businessId");await showAuth();}
+  document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>goPage(b.dataset.page)));
+  $("businessSelect").addEventListener("change",e=>switchBusiness(e.target.value));
+  $("authForm").addEventListener("submit",submitAuth);
+  $("authCode").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,"").slice(0,12);});
+  $("setupForm").addEventListener("submit",createWorkspaceFromSetup);
+  $("setupLogout").addEventListener("click",logout);$("logoutBtn").addEventListener("click",logout);$("topLogout").addEventListener("click",logout);
+
+  supabase.auth.onAuthStateChange((event,session)=>{
+    if(session&&session.user){if(!currentUser||currentUser.id!==session.user.id)enterPortal(session);}
+    else if(event==="SIGNED_OUT"){showAuth();}
+  });
+  (async function init(){
+    try{
+      const {data,error}=await supabase.auth.getSession();if(error)throw error;
+      if(data.session)await enterPortal(data.session);else await showAuth();
+    }catch(error){showBox("authError",error.message||"Не удалось подключиться к сервису авторизации");}
+  })();
+})();
+</script>
+</body>
+</html>
