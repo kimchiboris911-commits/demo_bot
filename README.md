@@ -37,10 +37,11 @@ Secrets must only be stored in Render environment variables, never committed to 
 
 ## BookingOS account types
 
-Owner onboarding supports two account types:
-- **Seller** — sellers of goods through marketplaces, flea markets, physical markets, and small shops.
-- **Business** — larger businesses using the existing services, staff, and appointment-booking workflows.
+Owner onboarding supports three account types:
+- **Business** — service businesses using the existing services, staff, and appointment-booking workflows.
+- **Creator** — independent experts and bloggers (photographers, tutors, consultants, private specialists) using the same service-booking flow in a separately branded `/creator-dashboard` workspace.
+- **Seller** — legacy account type retained for existing records; the removed product-catalog cabinet is not reintroduced.
 
 The selected `account_type` is stored on the license application and copied to the business during activation. Renewals retain the existing account type. Existing businesses default to `business` for backward compatibility.
 
-The seller-specific storefront, product catalog, inventory, and order-management workspace are a separate implementation phase. The existing customer booking Mini App remains unchanged.
+The creator workspace reuses the existing customer booking Mini App, Telegram bot, booking links, and service/availability model. The existing business dashboard and customer booking Mini App remain unchanged.
