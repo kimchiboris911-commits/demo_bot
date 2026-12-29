@@ -1,3 +1,4 @@
 /demo /demo.html 200
 /static/vendor/* /vendor/:splat 200
 /dashboard https://telegram-business-assistant.onrender.com/dashboard 302
+/creator-dashboard https://telegram-business-assistant.onrender.com/creator-dashboard 302
