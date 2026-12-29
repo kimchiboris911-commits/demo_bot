@@ -577,7 +577,7 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     if request.url.path.startswith("/api/") or request.url.path == "/telegram/webhook":
         response.headers["Cache-Control"] = "no-store"
-    if request.url.path in {"/", "/dashboard", "/app", "/demo", "/owner", "/activation-guide"}:
+    if request.url.path in {"/", "/dashboard", "/creator-dashboard", "/app", "/demo", "/owner", "/activation-guide"}:
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; "
             "script-src 'self' 'unsafe-inline' https://telegram.org https://cdn.jsdelivr.net; "
@@ -603,6 +603,14 @@ async def dashboard():
     file_path = STATIC_DIR / "dashboard.html"
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Dashboard is not deployed")
+    return FileResponse(file_path, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+@app.api_route("/creator-dashboard", methods=["GET", "HEAD"])
+async def creator_dashboard():
+    file_path = STATIC_DIR / "creator-dashboard.html"
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Creator dashboard is not deployed")
     return FileResponse(file_path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
@@ -658,13 +666,13 @@ async def api_owner_status(request: Request):
         response["business"]={
             "name":business.get("name"),
             "license_status":business.get("license_status"),"license_plan":business.get("license_plan"),
-            "license_expires_at":business.get("license_expires_at"),
+            "license_expires_at":business.get("license_expires_at"),"account_type":business.get("account_type","business"),
         }
     if isinstance(pending,dict) and pending.get("status")=="pending":
         response["pending_request"]={
             "id":pending.get("id"),"business_name":pending.get("business_name"),
             "plan_code":pending.get("plan_code"),"created_at":pending.get("created_at"),
-            "expires_at":pending.get("expires_at"),
+            "expires_at":pending.get("expires_at"),"account_type":pending.get("account_type","business"),
         }
     return response
 
@@ -676,6 +684,9 @@ async def api_owner_create_order(request: Request):
     payload=await read_json_payload(request,8192,"Некорректные данные заявки.")
     plan_code=str(payload.get("plan_code","") if isinstance(payload,dict) else "")
     requested_name=" ".join(str(payload.get("business_name","") if isinstance(payload,dict) else "").split()).strip()
+    requested_account_type=str(payload.get("account_type","business") if isinstance(payload,dict) else "business").strip().lower()
+    if requested_account_type not in {"business","creator"}:
+        raise HTTPException(status_code=400,detail="Выберите тип кабинета: бизнес или эксперт.")
     if plan_code not in OWNER_PLANS:
         raise HTTPException(status_code=400,detail="Выберите один из доступных тарифов.")
     if not MANAGER_TELEGRAM_ID.isdigit():
@@ -691,6 +702,7 @@ async def api_owner_create_order(request: Request):
             "action":"create_payment_order","telegram_user_id":int(user["id"]),"chat_id":int(user["id"]),
             "telegram_username":user.get("username"),"telegram_first_name":user.get("first_name"),
             "telegram_last_name":user.get("last_name"),"business_name":business_name,
+            "account_type":str(existing.get("account_type") or "business") if existing else requested_account_type,
             "plan_code":plan_code,
         })
     except ApiError as error:
@@ -709,7 +721,9 @@ async def api_owner_create_order(request: Request):
         request_time=datetime.fromisoformat(str(request_time).replace("Z","+00:00")).astimezone(ZoneInfo("Europe/Amsterdam")).strftime("%d.%m.%Y %H:%M")
     except Exception:
         request_time=str(request_time)
-    request_type="Продление действующего кабинета" if order.get("business_id") else "Новое подключение"
+    request_type=("Продление действующего кабинета" if order.get("business_id") else "Новое подключение")
+    account_type=str(order.get("account_type") or (existing.get("account_type") if existing else requested_account_type) or "business")
+    account_type_label="Эксперт / блогер" if account_type=="creator" else "Бизнес"
     manager_text=(
         "📨 <b>Новая заявка BookingOS</b>\n\n"
         f"<b>Тип:</b> {html.escape(request_type)}\n"
@@ -751,7 +765,7 @@ async def api_owner_create_order(request: Request):
     except Exception:
         logger.warning("Could not send application confirmation to Telegram user %s",int(user["id"]))
     return {"request_id":order["id"],"business_name":business_name,
-            "plan_code":plan_code,"plan_title":plan["title"],"status":"pending"}
+            "plan_code":plan_code,"plan_title":plan["title"],"account_type":account_type,"status":"pending"}
 
 
 @app.post("/api/owner/redeem")
