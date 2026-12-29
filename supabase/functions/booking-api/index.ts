@@ -200,6 +200,7 @@ async function redeemOwnerCode(rawCode: string): Promise<any> {
       license_started_at: now,
       license_expires_at: licenseExpiresAt,
       license_telegram_user_id: telegramUserId,
+      account_type: String(paymentOrder.account_type ?? "business"),
     };
     await dbRequest("businesses", "POST", business, "return=representation");
     await dbRequest("business_members", "POST", {
@@ -225,7 +226,7 @@ async function redeemOwnerCode(rawCode: string): Promise<any> {
     return {
       auth_email: authEmail,
       auth_password: authPassword,
-      business: { id: businessId, name, public_slug: publicSlug, timezone: business.timezone, license_expires_at: licenseExpiresAt },
+      business: { id: businessId, name, public_slug: publicSlug, timezone: business.timezone, license_expires_at: licenseExpiresAt, account_type: business.account_type },
       telegram_chat_id: telegramChatId,
       telegram_user_id: telegramUserId,
       license_plan: planCode,
@@ -302,12 +303,13 @@ async function handleAction(body: Record<string, any>): Promise<any> {
       const telegramUserId = Number(body.telegram_user_id);
       const chatId = Number(body.chat_id);
       const planCode = String(body.plan_code ?? "");
+      const accountType = String(body.account_type ?? "business");
       const businessName = String(body.business_name ?? "").trim().slice(0, 120);
       const firstName = String(body.telegram_first_name ?? "").trim().slice(0, 128);
       const lastName = String(body.telegram_last_name ?? "").trim().slice(0, 128);
       const plans: Record<string, number> = { month_1: 1999, month_3: 2690, year_1: 5000 };
       if (!Number.isSafeInteger(telegramUserId) || !Number.isSafeInteger(chatId) ||
-          !plans[planCode] || businessName.length < 2) throw new Error("invalid_license_application");
+          !plans[planCode] || !["business", "creator"].includes(accountType) || businessName.length < 2) throw new Error("invalid_license_application");
       const ownerBusiness = await getOwnerBusinessByTelegram(telegramUserId);
       if (ownerBusiness) {
         const ownerTelegramId = Number(ownerBusiness.license_telegram_user_id ?? ownerBusiness.owner_chat_id);
@@ -328,7 +330,8 @@ async function handleAction(body: Record<string, any>): Promise<any> {
         telegram_first_name: firstName || null, telegram_last_name: lastName || null,
         business_name: ownerBusiness ? String(ownerBusiness.name ?? businessName).slice(0, 120) : businessName,
         business_id: ownerBusiness ? String(ownerBusiness.id) : null,
-        plan_code: planCode, amount_rub: plans[planCode], status: "pending",
+        plan_code: planCode, account_type: ownerBusiness ? String(ownerBusiness.account_type ?? "business") : accountType,
+        amount_rub: plans[planCode], status: "pending",
         created_at: now, expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       }, "return=representation");
       return Array.isArray(rows) ? rows[0] ?? null : rows;
