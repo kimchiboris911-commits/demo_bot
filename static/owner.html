@@ -171,6 +171,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3p
 <header class="brand"><div class="logo">B</div><div>BookingOS<div style="font-size:11px;font-weight:500;color:#7a8a9e;margin-top:2px">Подключение бизнеса</div></div></header>
 <section class="hero"><div class="eyebrow">ВАШ БИЗНЕС · ВАШЕ ВРЕМЯ</div><h1>Начните принимать<br>онлайн-записи</h1><p>Персональная ссылка, уведомления в Telegram, услуги и расписание — всё для работы с клиентами.</p></section>
 <div id="orderPane"><h2 class="section-title">Как назовём ваш бизнес?</h2><div class="glass name-card"><label class="field-label" for="businessName">НАЗВАНИЕ КОМПАНИИ</label><input id="businessName" class="name-input" maxlength="120" placeholder="Например, Студия красоты"></div>
+<h2 class="section-title">Кому нужен BookingOS?</h2>
+<p class="section-hint">Выберите тип кабинета. Для эксперта это будет персональная запись на услуги — без каталога товаров.</p>
+<div class="plans" id="accountTypes">
+<button type="button" class="plan selected" data-account-type="business" aria-pressed="true"><span class="radio"></span><span class="plan-main"><span class="plan-name">Для бизнеса</span><div class="plan-note">Студии, салоны, компании и команды</div></span></button>
+<button type="button" class="plan" data-account-type="creator" aria-pressed="false"><span class="radio"></span><span class="plan-main"><span class="plan-name">Для эксперта / блогера</span><div class="plan-note">Фотографы, репетиторы, консультанты и частные специалисты</div></span></button>
+</div>
 <h2 class="section-title">Выберите тариф</h2><p class="section-hint">Выберите подходящий тариф и отправьте заявку. Менеджер свяжется с вами в течение 24 часов.</p>
 <div class="plans">
 <button type="button" class="plan selected" data-plan="month_1" aria-pressed="true"><span class="radio"></span><span class="plan-main"><span class="plan-name">1 месяц</span><div class="plan-price">1 999 ₽</div><div class="plan-note">Доступ ко всем функциям</div></span></button>
@@ -184,12 +190,13 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3p
  const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
  const initData=tg?tg.initData:"";
  if(tg){try{tg.ready();tg.expand();tg.setHeaderColor("#090A0D");tg.setBackgroundColor("#090A0D");if(tg.setBottomBarColor)tg.setBottomBarColor("#090A0D");}catch(e){}}
- let selected="month_1",businessReadOnly=false;const $=id=>document.getElementById(id);
+ let selected="month_1",selectedAccountType="business",businessReadOnly=false;const $=id=>document.getElementById(id);
  function showError(m){$("errorBox").textContent=m;$("errorBox").style.display="block";}
  function clearError(){$("errorBox").textContent="";$("errorBox").style.display="none";}
  function planTitle(code){return ({month_1:"1 месяц",month_3:"3 месяца",year_1:"1 год"})[code]||"выбранный тариф";}
  function dateText(value){if(!value)return "не указан";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleDateString("ru-RU",{day:"2-digit",month:"long",year:"numeric"});}
  document.querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.plan;document.querySelectorAll("[data-plan]").forEach(x=>{x.classList.toggle("selected",x===b);x.setAttribute("aria-pressed",x===b?"true":"false");});clearError();}));
+ document.querySelectorAll("[data-account-type]").forEach(b=>b.addEventListener("click",()=>{if(businessReadOnly)return;selectedAccountType=b.dataset.accountType;document.querySelectorAll("[data-account-type]").forEach(x=>{x.classList.toggle("selected",x===b);x.setAttribute("aria-pressed",x===b?"true":"false");});clearError();}));
  async function loadOwnerStatus(){
    if(!initData)return;
    try{
@@ -198,11 +205,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3p
      const data=await r.json();
      if(data.pending_request){
        $("orderPane").style.display="none";
-       $("planTitle").textContent="Бизнес · "+planTitle(data.pending_request.plan_code)+" · "+(data.pending_request.business_name||"Заявка отправлена");
+       $("planTitle").textContent=(data.pending_request.account_type==="creator"?"Эксперт / блогер":"Бизнес")+" · "+planTitle(data.pending_request.plan_code)+" · "+(data.pending_request.business_name||"Заявка отправлена");
        $("paymentPane").style.display="block";return;
      }
      if(!data.exists||!data.business)return;
-     const b=data.business;$("businessName").value=b.name||"";
+     const b=data.business;$("businessName").value=b.name||"";selectedAccountType=b.account_type||"business";document.querySelectorAll("[data-account-type]").forEach(x=>{x.classList.toggle("selected",x.dataset.accountType===selectedAccountType);x.setAttribute("aria-pressed",x.dataset.accountType===selectedAccountType?"true":"false");});const accountTypes=$("accountTypes");if(accountTypes)accountTypes.style.display="none";
      $("businessName").readOnly=true;businessReadOnly=true;$("businessName").style.opacity=".78";
      const headings=document.querySelectorAll("#orderPane .section-title");
      if(headings[0])headings[0].textContent="Продление тарифа";
@@ -218,9 +225,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #e7ebf3;outline-offset:3p
    if(business_name.length<2){showError("Введите название компании.");return;}
    $("continueBtn").disabled=true;$("continueBtn").textContent="Отправляем заявку…";
    try{
-     const r=await fetch("/api/owner/order",{method:"POST",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({plan_code:selected,business_name})});
+     const r=await fetch("/api/owner/order",{method:"POST",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({plan_code:selected,business_name,account_type:selectedAccountType})});
      const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"Не удалось отправить заявку.");
-     $("planTitle").textContent="Бизнес · "+d.plan_title+" · "+business_name;
+     $("planTitle").textContent=(selectedAccountType==="creator"?"Эксперт / блогер":"Бизнес")+" · "+d.plan_title+" · "+business_name;
      $("orderPane").style.display="none";$("paymentPane").style.display="block";window.scrollTo({top:0,behavior:"smooth"});
    }catch(e){showError(e.message||"Не удалось отправить заявку.");}
    finally{$("continueBtn").disabled=false;$("continueBtn").textContent=businessReadOnly?"Подать заявку на продление →":"Подать заявку на создание кабинета →";}
