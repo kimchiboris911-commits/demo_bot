@@ -1127,6 +1127,9 @@
     $("setupView").classList.add("hidden");$("appView").classList.remove("hidden");
     const saved=localStorage.getItem("bookingos.businessId");
     currentBusiness=businesses.find(b=>b.id===saved)||businesses[0];
+    if(currentBusiness.account_type==="creator" && window.location.pathname!=="/creator-dashboard"){
+      window.location.assign("/creator-dashboard");return;
+    }
     currentMembership=memberships.find(m=>m.business_id===currentBusiness.id)||memberships[0];
     const telegramLabel=currentMembership&&currentMembership.telegram_username?("@"+currentMembership.telegram_username):"Владелец Telegram";
     $("userEmail").textContent=telegramLabel;
